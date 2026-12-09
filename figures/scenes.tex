@@ -1,0 +1,20 @@
+% Generated with the figure; edit the layout and caption in its script. Needs graphicx, subcaption, siunitx.
+\begin{figure}[ht]
+  \centering
+  \begin{subfigure}[t]{1\linewidth}
+    \centering
+    \includegraphics[width=0.49\linewidth]{figures/scenes/pillars_2d_top.pdf}\hfill
+    \includegraphics[width=0.49\linewidth]{figures/scenes/pillars_2d_side.pdf}
+    \caption{2D pillars (47 objects)}
+  \end{subfigure}
+
+  \smallskip
+  \begin{subfigure}[t]{1\linewidth}
+    \centering
+    \includegraphics[width=0.49\linewidth]{figures/scenes/floating_3d_top.pdf}\hfill
+    \includegraphics[width=0.49\linewidth]{figures/scenes/floating_3d_side.pdf}
+    \caption{3D floating objects (64 objects)}
+  \end{subfigure}
+  \caption[One generated layout of each of the two scene families.]{One generated layout of each of the two scene families. Each is shown from above (left) and from the side (right, vertical axis stretched 2 times) in the NED frame $\{n\}$. The open circle is the start and the filled circle the goal. The solid and dashed lines are the two free routes the generator guarantees; with pillars both are at a height of \SI{-2}{\metre} and overlap from the side. The dashed rectangle is the region the vehicle must stay inside. In a projection, a route can seem to cross an object that it passes beside, above or below.}
+  \label{fig:scenes}
+\end{figure}

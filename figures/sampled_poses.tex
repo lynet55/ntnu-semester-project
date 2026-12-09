@@ -1,0 +1,27 @@
+% Generated with the figure; edit the layout and caption in its script. Needs graphicx, subcaption, siunitx.
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.602\linewidth]{figures/sampled_poses/legend.pdf}
+
+  \smallskip
+  \begin{subfigure}[t]{0.327\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/sampled_poses/scene1_top.pdf}\\
+    \includegraphics[width=\linewidth]{figures/sampled_poses/scene1_side.pdf}
+    \caption{2D pillars}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.327\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/sampled_poses/scene2_top.pdf}\\
+    \includegraphics[width=\linewidth]{figures/sampled_poses/scene2_side.pdf}
+    \caption{3D floating objects}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.327\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/sampled_poses/scene3_top.pdf}\\
+    \includegraphics[width=\linewidth]{figures/sampled_poses/scene3_side.pdf}
+    \caption{Walls}
+  \end{subfigure}
+  \caption[Sampled vehicle positions over many layouts.]{Sampled vehicle positions over many layouts. For each scene, 150 poses of one sampling task are drawn at random from the images in the encoder's training split (4,412 for the pillars, 4,530 for the floating objects and 3,520 for the walls, of 5,008 sampled each), are shown from above (top) and from the side (bottom, vertical axis stretched 1.5 times) in the NED frame $\{n\}$. Marker and shade give the interval of hull clearance the pose was drawn for; the dashed rectangle is the region poses are drawn from. The objects differ between layouts and are not shown. In the top views, the tick from each marker points along the heading.}
+  \label{fig:sampled-poses}
+\end{figure}
