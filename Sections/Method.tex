@@ -8,7 +8,7 @@
 \section{Method}
 \label{sec:method}
 
-To address the research questions, a navigation policy is proposed that guides a UUV through a corridor filled with obstacles to a goal position, using only a forward-looking sonar (FLS) and depth images from a camera. A variational autoencoder (VAE) encodes each depth image into a compact latent, and a recurrent policy based on a gated recurrent unit (GRU) maps the sequence of latents, sonar features and vehicle states directly to velocity commands (Figure~\ref{fig:nav-stack-online}). Guidance, obstacle avoidance and the choice of velocity references are thereby replaced by a single learned policy, without explicit mapping or trajectory planning. The formulation follows \textcite{deowan2026unified}, on whose work this project builds, and differs from it in that the policy is mapless and holds its own memory.
+To address the research questions, a navigation policy is proposed that guides a UUV through a corridor filled with obstacles to a goal position, using only a forward-looking sonar (FLS) and depth images from a camera. A variational autoencoder (VAE) encodes each depth image into a compact latent, and a recurrent policy based on a gated recurrent unit (GRU) maps the sequence of latents, sonar features and vehicle states directly to velocity commands (Figure~\ref{fig:nav-stack-online}). Guidance, obstacle avoidance and the choice of velocity references are thereby replaced by a single learned policy, without explicit mapping or trajectory planning. Unlike the closest underwater work (Section~\ref{sec:rw-underwater}), the policy is mapless and holds its own memory.
 
 \begin{figure}[ht]
     \centering
@@ -34,12 +34,12 @@ To address the research questions, a navigation policy is proposed that guides a
   \item Guidance: the policy replaces the planner and guidance law (e.g.\ LOS); it turns the goal and the sensed obstacles directly into a velocity reference $\boldsymbol{\nu}^{*}_t$.
   \item Navigation: the vehicle state (attitude, velocity, depth, goal relative to the vehicle) is assumed known from IMU, DVL and pressure sensor; no localisation or mapping is done (mapless).
   \item Control: the low-level velocity controller of MarineGym tracks $\boldsymbol{\nu}^{*}_t$ and is not learned.
-  \item Contrast with \textcite{deowan2026unified}, where a planner and an occupancy map sit above the learned policy.
+  \item Contrast with the closest work (Section~\ref{sec:rw-underwater}), where a planner and an occupancy map sit above the learned policy.
 \end{todolist}
 
 \subsection{Problem formulation}
 \label{sec:problem}
-Following \textcite{deowan2026unified}, navigation is posed as a partially observable stochastic control problem in cluttered underwater environments: 2D pillars, 3D floating objects, and walls with vertically displaced windows (Figure~\ref{fig:problem-scenes}). The environment state $\mathbf{s}_t$ evolves with the action $\mathbf{a}_t$, and the policy only receives an observation $o_t$ of it,
+Navigation is posed as a partially observable stochastic control problem in cluttered underwater environments: 2D pillars, 3D floating objects, and walls with vertically displaced windows (Figure~\ref{fig:problem-scenes}). The environment state $\mathbf{s}_t$ evolves with the action $\mathbf{a}_t$, and the policy only receives an observation $o_t$ of it,
 \begin{beqn}
   \mathbf{s}_{t+1} \sim \mathcal{P}(\mathbf{s}_{t+1} \mid \mathbf{s}_t, \mathbf{a}_t), \qquad
   o_t \sim p(o_t \mid \mathbf{s}_t), \qquad
@@ -48,7 +48,7 @@ Following \textcite{deowan2026unified}, navigation is posed as a partially obser
 \end{beqn}
 where the groups are the sonar ranges, the depth image, the attitude and depth from the inertial measurement unit (IMU) and pressure sensor, the body velocities, and the goal position. The objective is to maximise the expected discounted return as formally defined in Equation~\eqref{eq:rl-objective} of Section~\ref{sec:background}, with a history-dependent policy $\mathbf{a}_t \sim \pi_\theta(\mathbf{a}_t \mid o_{\le t})$, since a single observation does not determine $\mathbf{s}_t$.
 
-The problem is solved using an asymmetric actor-critic approach (APPO, Section~\ref{sec:appo-theory}), in which the \emph{actor} $\pi_\theta$ acts solely on deployable onboard observations at both training and test time, while the \emph{critic} $V(\cdot;\mathbf{w}_V)$ additionally receives privileged simulator state during training only and is discarded at deployment (detailed in Section~\ref{sec:policy-input}). As in \textcite{deowan2026unified}, the subscript $\theta$ of $\pi_\theta$ denotes the weights of the policy network, and $\theta_{\mathrm{old}}$ the weights before an update; it should not be confused with the pitch angle, which in this section always carries its time index, $\theta_t$. Whereas \textcite{deowan2026unified} implement a feedforward policy on current-step features and handle partial observability with an occupancy map and world model, here the dependence on $o_{\le t}$ is learned by a recurrent policy (Section~\ref{sec:policy}).
+The problem is solved using an asymmetric actor-critic approach (APPO, Section~\ref{sec:appo-theory}), in which the \emph{actor} $\pi_\theta$ acts solely on deployable onboard observations at both training and test time, while the \emph{critic} $V(\cdot;\mathbf{w}_V)$ additionally receives privileged simulator state during training only and is discarded at deployment (detailed in Section~\ref{sec:policy-input}). The subscript $\theta$ of $\pi_\theta$ denotes the weights of the policy network, and $\theta_{\mathrm{old}}$ the weights before an update; it should not be confused with the pitch angle, which in this section always carries its time index, $\theta_t$. Instead of handling partial observability with an occupancy map and a world model around a feedforward policy (Section~\ref{sec:rw-underwater}), here the dependence on $o_{\le t}$ is learned by a recurrent policy (Section~\ref{sec:policy}).
 
 The action $\mathbf{a}_t \in [-1,1]^4$ is scaled to a velocity reference for the vehicle's low-level velocity controller,
 \begin{beqn}
@@ -90,7 +90,7 @@ in \si{\metre\per\second} for surge, sway and heave and \si{\radian\per\second} 
 \end{figure}
 
 \paragraph{Coordinate frames}
-All vehicle poses, velocities and sensor frames follow the coordinate convention introduced for MarineGym in Section~\ref{sec:marinegym} (with full equations in Appendix~\ref{app:vehicle-model}).
+All vehicle poses, velocities and sensor frames follow the coordinate convention introduced for MarineGym in Section~\ref{sec:marinegym}.
 % TODO: cross-check internal frame/axis conventions in MarineGym vs. deowan2026unified.
 
 \subsection{Policy input}
@@ -132,13 +132,13 @@ Episode     & -- & Normalised remaining episode time & 1 \\
 \end{tabular}
 \end{table}
 
-As in \textcite[Eq.~13]{deowan2026unified}, the onboard observation is processed into the feature groups of Table~\ref{tab:train_obs}, concatenated into $\mathbf{x}_t$ in the order listed. $\Delta\mathbf{p}^b_{\mathrm{goal},t}$ is the goal position relative to the vehicle in $\{b\}$ scaled by 0.1, $e^\psi_t$ is the yaw error towards the goal, $\mathbf{v}^b_t = [u_t, v_t, w_t]^\top$ is the body linear velocity, $r_t$ is the yaw rate, $z^n_t$ is the vehicle depth in $\{n\}$, and $\phi_t$ and $\theta_t$ are the roll and pitch angles. Because the method is mapless, the lookahead displacement and cross-track error that \textcite{deowan2026unified} take from their planner are replaced by the goal vector.
+The onboard observation is processed into the feature groups of Table~\ref{tab:train_obs}, concatenated into $\mathbf{x}_t$ in the order listed. $\Delta\mathbf{p}^b_{\mathrm{goal},t}$ is the goal position relative to the vehicle in $\{b\}$ scaled by 0.1, $e^\psi_t$ is the yaw error towards the goal, $\mathbf{v}^b_t = [u_t, v_t, w_t]^\top$ is the body linear velocity, $r_t$ is the yaw rate, $z^n_t$ is the vehicle depth in $\{n\}$, and $\phi_t$ and $\theta_t$ are the roll and pitch angles. Because the method is mapless, the policy observes the goal vector instead of path-tracking errors from a planner.
 
-The sonar features $\xi^{\mathrm{sonar}}_t \in \mathbb{R}^{18}$ follow the sectorised range representation of \textcite{deowan2026unified}: the $N_r = 64$ sonar ranges $\mathbf{r}_t$ are divided into 16 sectors of four rays, each contributing its minimum range $d_{s,t} = \min_{i \in \mathcal{S}_s} r_{t,i}$, together with a front minimum $d_{f,t}$ over rays within $\pm\SI{30}{\degree}$ of the bow (normalised by $r_{\max} = \SI{12}{\metre}$) and a front proximity risk feature, $\operatorname{clip}(1 - t_{\mathrm{ttc}}/\SI{3}{\second}, 0, 1)$, from the time to reach the front minimum at the current forward speed.
+The sonar features $\xi^{\mathrm{sonar}}_t \in \mathbb{R}^{18}$ use a sectorised range representation (Section~\ref{sec:rw-underwater}): the $N_r = 64$ sonar ranges $\mathbf{r}_t$ are divided into 16 sectors of four rays, each contributing its minimum range $d_{s,t} = \min_{i \in \mathcal{S}_s} r_{t,i}$, together with a front minimum $d_{f,t}$ over rays within $\pm\SI{30}{\degree}$ of the bow (normalised by $r_{\max} = \SI{12}{\metre}$) and a front proximity risk feature, $\operatorname{clip}(1 - t_{\mathrm{ttc}}/\SI{3}{\second}, 0, 1)$, from the time to reach the front minimum at the current forward speed.
 
 The bounds features $\xi^{\mathrm{bounds}}_t \in \mathbb{R}^{18}$ tell the policy where the allowed region ends. For each of its six faces they hold the inward normal in $\{b\}$, scaled by $\operatorname{clip}(1 - d^{\mathrm{bnd}}_{k,t}/\SI{3}{\metre}, 0, 1)$, where $d^{\mathrm{bnd}}_{k,t}$ is the distance to face $k$; a face more than \SI{3}{\metre} away contributes zeros.
 
-The depth features $\xi^{\mathrm{depth}}_t$ take the place of the world-model features $\xi^{\mathrm{wm}}_t$ of \textcite{deowan2026unified}. Instead of a latent learned from all sensors by a predictive objective, they are taken from the mean $\boldsymbol{\mu}^{\mathrm{VAE}}_t$ of a frozen VAE latent learned from the depth image alone (Section~\ref{sec:depth-encoder}). Two variants are compared (Section~\ref{sec:results-latent}). The first passes all 64 dimensions, as in \textcite{kulkarni2024dce}; the second keeps only the eight dimensions with the largest KL divergence on the encoder's test set, each standardised with its mean and standard deviation on that set and clipped to $\pm 5$ (Appendix~\ref{app:latent-size}). Both are scaled by 0.2 so that the latent does not dominate the other inputs:
+The depth features $\xi^{\mathrm{depth}}_t$ are taken from the mean $\boldsymbol{\mu}^{\mathrm{VAE}}_t$ of a frozen VAE latent learned from the depth image alone (Section~\ref{sec:depth-encoder}). Two variants are compared (Appendix~\ref{app:latent-tests}). The first passes all 64 dimensions, as in the compressed-depth policies of Section~\ref{sec:rw-representation}; the second keeps only the eight dimensions with the largest KL divergence on the encoder's test set, each standardised with its mean and standard deviation on that set and clipped to $\pm 5$. Both are scaled by 0.2 so that the latent does not dominate the other inputs:
 \begin{beqn}
   \xi^{\mathrm{depth}}_t = 0.2\,\boldsymbol{\mu}^{\mathrm{VAE}}_t\bigl(o^{\mathrm{depth}}_t\bigr) \in \mathbb{R}^{64}
   \quad\text{or}\quad
@@ -153,16 +153,16 @@ As an upper bound for the policies with onboard sensors, one \emph{privileged po
 
 \subsection{Depth encoder}
 \label{sec:depth-encoder}
-To compress the $72 \times 128$ depth image into a compact, collision-aware representation before policy learning, we adopt the Deep Collision Encoder (DCE) variational autoencoder pipeline of \textcite{kulkarni2024dce}. Training data are collected in the obstacle scenes of Section~\ref{sec:problem} (Figure~\ref{fig:problem-scenes}). Depth images are rendered and sampled in the simulation environment described in Section~\ref{sec:env} using the emulated depth camera specified in Section~\ref{sec:sonar-emulation}. Two encoders with the same architecture and training recipe are used, one per group of scenes:
+To compress the $72 \times 128$ depth image into a compact, collision-aware representation before policy learning, we adopt the Deep Collision Encoder (DCE) variational autoencoder pipeline (Section~\ref{sec:rw-representation}). Training data are collected in the obstacle scenes of Section~\ref{sec:problem} (Figure~\ref{fig:problem-scenes}). Depth images are rendered and sampled in the simulation environment described in Section~\ref{sec:env} using the emulated depth camera specified in Section~\ref{sec:sonar-emulation}. Two encoders with the same architecture and training recipe are used, one per group of scenes:
 \begin{itemize}
   \item the \emph{pillars and floating-objects encoder}, trained on images of those two scenes and used by every camera policy in them;
   \item the \emph{walls encoder}, trained on the same images plus images of the walls scene and used by every camera policy in the walls scene.
 \end{itemize}
-The walls encoder adds 40\,064 images of the walls scene, sampled the same way (random poses), so that it has seen deep water and close views of walls and windows. About a fifth of the walls images look at a wall from so close that they have too few edges for a collision image and are left out (Figure~\ref{fig:dataset-split} and Table~\ref{tab:dataset-split}). Shifted-distribution test layouts (Figure~\ref{fig:scenes-shifted}) test how the encoder generalises to altered obstacle density and vertical placement.
+The walls encoder adds 40\,064 images of the walls scene, sampled the same way (random poses), so that it has seen deep water and close views of walls and windows. About a fifth of the walls images look at a wall from so close that they have too few edges for a collision image and are left out (Figure~\ref{fig:dataset-split} and Table~\ref{tab:dataset-split}).
 % source: uuv-rl-env encoder/datasets.md: dce_D002_b1 (D002, pillars + floating) and dce_D002D005_b1
 % (D002 + D005_wall3d_rand_k0, 40 064 walls_3d_deep images, 31 160 with a collision target); KL-dims fit on D003 (+ D006 for walls).
 
-Figure~\ref{fig:dataset-sampling} illustrates how poses and depth images are sampled within each generated layout, and Figure~\ref{fig:sampled-poses} shows the resulting spatial coverage across layouts. Each raw depth image $R^{\mathrm{img}}_t$ is converted into a collision image $D^{\mathrm{col}}_t$ following the DCE inflation pipeline of \textcite{kulkarni2024dce} (Figure~\ref{fig:collision-combined}), which expands obstacle edges by the vehicle's half-size $r_{\mathrm{robot}} = \SI{0.2}{\metre}$ so that the encoder prioritises collision-relevant geometry. The dataset sizes and splits are summarised in Figure~\ref{fig:dataset-split} and Table~\ref{tab:dataset-split}.
+Figure~\ref{fig:dataset-sampling} illustrates how poses and depth images are sampled within each generated layout, and Figure~\ref{fig:sampled-poses} shows the resulting spatial coverage across layouts. Each raw depth image $R^{\mathrm{img}}_t$ is converted into a collision image $D^{\mathrm{col}}_t$ following the DCE inflation pipeline (Figure~\ref{fig:collision-combined}), which expands obstacle edges by the vehicle's half-size $r_{\mathrm{robot}} = \SI{0.2}{\metre}$ so that the encoder prioritises collision-relevant geometry. The dataset sizes and splits are summarised in Figure~\ref{fig:dataset-split} and Table~\ref{tab:dataset-split}.
 
 The VAE is trained with the $\beta$-VAE objective,
 \begin{beqn}
@@ -171,13 +171,12 @@ The VAE is trained with the $\beta$-VAE objective,
   + \beta\,\underbrace{D_{\mathrm{KL}}\!\bigl(q(\mathbf{z}\mid D_t;\mathbf{w}_{\mathrm{enc}})\,\Vert\,\mathcal{N}(\mathbf{0},\mathbf{I})\bigr)}_{\Lc{KL}},
   \label{eq:vae-total}
 \end{beqn}
-using $\beta = 1$, chosen from a KL-weight sweep that balances near-obstacle reconstruction accuracy against latent regularisation (Appendix~\ref{app:beta-sweep}). The policy receives either the full 64-dimensional latent mean or its eight dimensions with the highest KL divergence (Equation~\eqref{eq:depth-features}; latent-dimension analysis in Appendix~\ref{app:latent-size}). The encoder weights remain frozen during policy training.
+using $\beta = 1$, chosen from a KL-weight sweep that balances near-obstacle reconstruction accuracy against latent regularisation. The policy receives either the full 64-dimensional latent mean or its eight dimensions with the highest KL divergence (Equation~\eqref{eq:depth-features}). The encoder weights remain frozen during policy training.
 
 % Figures generated by uuv-rl-env scripts/make_report_figures.sh (appo-gru-envs worktree).
 \input{figures/dataset_sampling.tex}
 \input{figures/sampled_poses.tex}
 \input{figures/collision_combined.tex}
-\input{figures/scenes_shifted.tex}
 \input{figures/dataset_split.tex}
 \input{figures/dataset_split_table.tex}
 \clearpage
@@ -190,7 +189,7 @@ The policy realises the dependence on $o_{\le t}$ (Section~\ref{sec:problem}) wi
   \mathbf{a}_t \sim \pi_\theta(\mathbf{a}_t \mid \mathbf{h}_t), \qquad \mathbf{h}_0 = \mathbf{0}.
   \label{eq:recurrent-policy}
 \end{beqn}
-Following the recurrent navigation architectures of \textcite{kulkarni2024dce} and \textcite{sawant2026crossmodal}, a GRU is chosen over an LSTM because it provides comparable gating of long-term dependencies with fewer parameters and lower per-step compute (Section~\ref{sec:recurrent}). Table~\ref{tab:gru-arch} summarises the actor architecture and tunable parameters, together with the memoryless MLP baseline (the same actor without the GRU) used to test whether the task needs memory (Section~\ref{sec:results-memory}), and the critic. The critic has no memory: it encodes $\mathbf{x}_t$ and $\mathbf{s}^{\mathrm{priv}}_t$ in two separate branches, concatenates the two embeddings, and maps them through a shared MLP to the scalar value $V_t$. Every hidden layer of the actor and the critic is a linear layer followed by a leaky ReLU and layer normalisation. The hidden state is reset at the start of every episode and preserved across subgoal switches.
+Following recurrent navigation architectures (Section~\ref{sec:rw-memory}) such as \textcite{sawant2026crossmodal}, a GRU is chosen over an LSTM because it provides comparable gating of long-term dependencies with fewer parameters and lower per-step compute (Section~\ref{sec:recurrent}). Table~\ref{tab:gru-arch} summarises the actor architecture and tunable parameters, together with the memoryless MLP baseline (the same actor without the GRU) used to test whether the task needs memory (Section~\ref{sec:results-memory}), and the critic. The critic has no memory: it encodes $\mathbf{x}_t$ and $\mathbf{s}^{\mathrm{priv}}_t$ in two separate branches, concatenates the two embeddings, and maps them through a shared MLP to the scalar value $V_t$. Every hidden layer of the actor and the critic is a linear layer followed by a leaky ReLU and layer normalisation. The hidden state is reset at the start of every episode and preserved across subgoal switches.
 
 \begin{table}[ht]
   \centering
@@ -214,7 +213,7 @@ Following the recurrent navigation architectures of \textcite{kulkarni2024dce} a
 
 \subsection{Reward}
 \label{sec:reward}
-The reward follows the weighted-sum structure of \textcite[Eq.~14]{deowan2026unified}, adapted to mapless goal navigation and extended with obstacle-proximity speed regulation, a penalty on motion outside the FLS field of view, and a soft boundary barrier. All policies of all scenes use the same reward:
+The reward is a weighted sum of terms for mapless goal navigation, with obstacle-proximity speed regulation, a penalty on motion outside the FLS field of view, and a soft boundary barrier. All policies of all scenes use the same reward:
 \begin{beqn}
 \begin{aligned}
   R_t &= \underbrace{w_p\,\Delta d_t - w_{\mathrm{alive}}}_{\text{goal progress}}
@@ -267,7 +266,7 @@ The clearance penalty $C_t$ is weighted by speed: charged per decision without i
 \subsection{Training}
 \label{sec:training}
 % source: cfg/train/batch2_ppo.yaml, cluster/relu/batch2_run.sh, docs/final_batch2_plan.md, docs/r29_audit_and_fixes.md
-The policy is trained with our custom Asymmetric PPO (APPO) implementation, following the POMDP and asymmetric actor-critic formulation in Section~\ref{sec:appo-theory} and the actor--critic observation split in Section~\ref{sec:policy-input}. Every policy is trained with one frozen configuration (Table~\ref{tab:training-params}), on one machine, for 1500 iterations. Each iteration collects 64 decisions in each of 128 parallel environments (8192 decisions), followed by 4 epochs of 8 minibatch updates minimising Equation~\eqref{eq:ppo-total}. Because the actor is recurrent, rollouts are replayed as sequences of 32 consecutive decisions initialised from their stored hidden states rather than shuffled single steps. Obstacle layouts are generated anew for every training episode, at the difficulty set by the curriculum (Section~\ref{sec:curriculum}). Training is noise-free: the sensor noise model is used only in a test-time ablation (Section~\ref{sec:evaluation}).
+The policy is trained with our custom Asymmetric PPO (APPO) implementation, following the POMDP and asymmetric actor-critic formulation in Section~\ref{sec:appo-theory} and the actor--critic observation split in Section~\ref{sec:policy-input}. Every policy is trained with one frozen configuration (Table~\ref{tab:training-params}), on one machine, for 1500 iterations. Each iteration collects 64 decisions in each of 128 parallel environments (8192 decisions), followed by 4 epochs of 8 minibatch updates minimising Equation~\eqref{eq:ppo-total}. Because the actor is recurrent, rollouts are replayed as sequences of 32 consecutive decisions initialised from their stored hidden states rather than shuffled single steps. Obstacle layouts are generated anew for every training episode, at the difficulty set by the curriculum (Section~\ref{sec:curriculum}). Training is noise-free.
 \begin{itemize}
   \item Hardware: one machine with three NVIDIA RTX PRO 4500 Blackwell GPUs (32 GB each), up to three policies trained in parallel per GPU.
 \end{itemize}
@@ -388,7 +387,7 @@ Each training environment has its own difficulty level $\ell \in \{0, 1, \dots, 
 \label{sec:env}
 Dynamics, sensor simulation and reward computation are handled by MarineGym \parencite{chu2025marinegym}. As discussed in Section~\ref{sec:marinegym}, the dynamics are shared between NVIDIA PhysX and MarineGym's hydrodynamics plug-in, which is based on \textcite{fossen2021handbook}. None of the sensors in Figure~\ref{fig:nav-stack-online} is a hardware model: depth images are rendered with the NVIDIA RTX renderer during dataset collection or ray cast with NVIDIA Warp during RL training, the sonar is emulated by ray casting (Section~\ref{sec:sonar-emulation}), and the attitude, velocities and depth are read from the simulated vehicle state. The obstacles are geometric primitives, namely rectangular prisms, spheres and capsules, placed with random position, orientation and size. Each environment is a $20 \times 10$ \si{\metre} arena, \SI{4}{\metre} deep for pillars and floating objects and \SI{8}{\metre} deep for the walls, above a seabed; the allowed region ends \SI{0.3}{\metre} inside the arena on every side.
 
-The six-thruster \textbf{BlueROV2} (Figure~\ref{fig:bluerov2}) is chosen as the UUV platform because it is natively supported by MarineGym \parencite{chu2025marinegym}. MarineGym's rigid-body and hydrodynamic dynamics are used for the vehicle, with physical properties following the asset's URDF file and hydrodynamic parameters matching those in \textcite{deowan2026unified}. The simulated dynamics exclude additional payload sensors such as the forward-looking sonar, whereas the standard monocular camera is included as part of the default BlueROV2 configuration.
+The six-thruster \textbf{BlueROV2} (Figure~\ref{fig:bluerov2}) is chosen as the UUV platform because it is natively supported by MarineGym \parencite{chu2025marinegym}. MarineGym's rigid-body and hydrodynamic dynamics are used for the vehicle, with physical properties and hydrodynamic parameters following MarineGym's BlueROV2 model. The simulated dynamics exclude additional payload sensors such as the forward-looking sonar, whereas the standard monocular camera is included as part of the default BlueROV2 configuration.
 
 \begin{figure}[htbp]
     \centering
@@ -445,7 +444,7 @@ The depth camera is modelled as a pinhole camera with resolution $W \times H = 1
 Every policy is evaluated on fixed sets of layouts, generated once with fixed seeds and never used in training. Each layout is played once with the deterministic policy (the mean action), the memory intact and no sensor noise. Three sets are built per scene, with the same recipe and different seeds:
 \begin{itemize}
   \item a \emph{selection set} of 64 layouts, played every 100 training iterations; the checkpoint with the highest success on it is the \emph{best} checkpoint, the one at iteration 1500 the \emph{final} checkpoint;
-  \item a \emph{validation set} of 256 layouts, used for every analysis during the project, the memory and noise ablations included;
+  \item a \emph{validation set} of 256 layouts, used for every analysis during the project, the memory ablations included;
   \item a locked \emph{final test set} of 256 layouts, generated only after all training and design decisions were fixed, and played once with both checkpoints of every policy. The results of Section~\ref{sec:results} are on this set unless stated otherwise.
 \end{itemize}
 
@@ -453,7 +452,7 @@ Every policy is evaluated on fixed sets of layouts, generated once with fixed se
 Each layout has one start, \SIrange{1}{2}{\metre} from one end of the arena, and one goal, \SIrange{18}{19}{\metre} along it, both at random depths between \SI{1.5}{\metre} and \SI{6.5}{\metre}, with two or three walls in between (Figures~\ref{fig:problem-scenes} and~\ref{fig:eval-walls}). Each wall spans the whole arena and has one square window of \SIrange{1.5}{1.8}{\metre}, anywhere across the arena, and at any depth that keeps the window's edge at least \SI{0.2}{\metre} away from the depth of the previous window (the start for the first), above or below with equal odds. The planar sonar therefore always sees a solid wall at its own depth, and only the camera, which covers \SI{58.7}{\degree} vertically, can see where the window is. Between the walls float 15--25 objects. One guaranteed free route leads through the windows, with a bottleneck of at least \SI{1}{\metre} and a path at most 1.6 times the straight line. An episode is a success when the vehicle holds within $d_{\mathrm{succ}}$ of the goal for three decisions, and a failure on a collision, on leaving the allowed region, or after 1500 decisions (time limit). A \emph{planar control} set has every window at the start depth, where the sonar sees the window as a gap like the camera; the drop from it to the full set measures the cost of the vertical structure.
 
 \paragraph{Pillars and floating objects: goal sequences}
-Each layout has a start near the middle of the arena and a sequence of five subgoals (Figures~\ref{fig:eval-sequence} and~\ref{fig:scenes-3d}). The segments are of three types: \emph{long} segments, \SIrange{8}{15}{\metre}; \emph{horizontal turns}, where the next subgoal lies \SIrange{2}{6}{\metre} away and \SIrange{90}{180}{\degree} off the incoming direction, so that the obstacles just passed leave the sonar fan sideways; and \emph{vertical turns}, which add a change of depth of \SIrange{0.6}{1.4}{\metre}, so that the obstacles leave the fan above or below (floating objects only). The first segment is always long, with two guaranteed free corridors, a bottleneck of at least \SI{1}{\metre} and a path at most 1.6 times the straight line, so that the policy has a history before the first turn. Segments 2--5 follow patterns balanced over the layouts, so that every segment type appears equally often at every position (two patterns for pillars, twelve for floating objects); every segment has a bottleneck of at least \SI{0.9}{\metre}. When a subgoal is reached, the next one is given at once, and the episode ends on the first failure or after 1500 decisions; it is a success when all five subgoals are reached. In training, subgoals of the same types are drawn at random and keep coming until the episode fails, so that the policy learns to go to any given goal rather than through a corridor.
+Each layout has a start near the middle of the arena and a sequence of five subgoals (Figure~\ref{fig:scenes-3d}). The segments are of three types: \emph{long} segments, \SIrange{8}{15}{\metre}; \emph{horizontal turns}, where the next subgoal lies \SIrange{2}{6}{\metre} away and \SIrange{90}{180}{\degree} off the incoming direction, so that the obstacles just passed leave the sonar fan sideways; and \emph{vertical turns}, which add a change of depth of \SIrange{0.6}{1.4}{\metre}, so that the obstacles leave the fan above or below (floating objects only). The first segment is always long, with two guaranteed free corridors, a bottleneck of at least \SI{1}{\metre} and a path at most 1.6 times the straight line, so that the policy has a history before the first turn. Segments 2--5 follow patterns balanced over the layouts, so that every segment type appears equally often at every position (two patterns for pillars, twelve for floating objects); every segment has a bottleneck of at least \SI{0.9}{\metre}. When a subgoal is reached, the next one is given at once, and the episode ends on the first failure or after 1500 decisions; it is a success when all five subgoals are reached. In training, subgoals of the same types are drawn at random and keep coming until the episode fails, so that the policy learns to go to any given goal rather than through a corridor.
 
 \begin{figure}[ht]
   \centering
@@ -478,27 +477,6 @@ Each layout has a start near the middle of the arena and a sequence of five subg
 
 \begin{figure}[ht]
   \centering
-  \includegraphics[width=0.92\linewidth]{figures/eval_sequence/legend.pdf}\\[2pt]
-  \begin{subfigure}[t]{0.49\linewidth}\centering
-    \includegraphics[width=\linewidth]{figures/eval_sequence/flt_top.pdf}
-    \caption{3D floating objects, from above}
-  \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.49\linewidth}\centering
-    \includegraphics[width=\linewidth]{figures/eval_sequence/flt_side.pdf}
-    \caption{3D floating objects, from the side}
-  \end{subfigure}
-
-  \smallskip
-  \begin{subfigure}[t]{0.49\linewidth}\centering
-    \includegraphics[width=\linewidth]{figures/eval_sequence/pil_top.pdf}
-    \caption{2D pillars, from above}
-  \end{subfigure}
-  \caption[A layout of the goal-sequence test sets]{One layout of each goal-sequence final test set: start S and subgoals 1--5. Side view stretched 2 times vertically.}
-  \label{fig:eval-sequence}
-\end{figure}
-
-\begin{figure}[ht]
-  \centering
   \begin{subfigure}[t]{0.49\linewidth}\centering
     \includegraphics[width=\linewidth]{figures/scenes_3d/pil_3d.pdf}
     \caption{2D pillars}
@@ -513,12 +491,12 @@ Each layout has a start near the middle of the arena and a sequence of five subg
     \includegraphics[width=\linewidth]{figures/scenes_3d/wal_3d.pdf}
     \caption{Walls}
   \end{subfigure}
-  \caption[The test layouts in 3D]{The layouts of Figures~\ref{fig:eval-walls} and~\ref{fig:eval-sequence} in 3D, with the vehicle (blue box) at the start, the subgoals or the goal G, and the route. Vertical axis stretched 2 times in (a) and (b).}
+  \caption[The test layouts in 3D]{One layout of each final test set in 3D (the walls layout of Figure~\ref{fig:eval-walls}), with the vehicle (blue box) at the start, the subgoals or the goal G, and the route. Vertical axis stretched 2 times in (a) and (b).}
   \label{fig:scenes-3d}
 \end{figure}
 
 \paragraph{Metrics}
 The main metric is the success rate: the share of episodes that reach the goal (walls) or all five subgoals (sequences). Every episode ends in exactly one of success, collision, leaving the allowed region, or the time limit. On the sequences, the mean number of subgoals reached (0--5), the share of segments reached by segment type, and the collisions per 100 segments attempted are reported as well. Uncertainty is given as a 95\,\% bootstrap interval over the 256 layouts; it describes the sampling of layouts, not the variation between training seeds. Two policies are compared with a paired bootstrap over the layouts (10\,000 resamples, two-sided $p$). To see whether a collision is a failure of memory, the last 64 poses before every collision (\SI{10.24}{\second}) are replayed against the exact sonar geometry, with occlusion. A collision is \emph{in the fan} if the obstacle hit was visible to the sonar at the moment of impact, \emph{seen, then lost} if it was outside the fan at impact but visible at some point in the last \SI{10}{\second}, and \emph{never seen} otherwise.
 
-\paragraph{Memory and noise ablations}
-Whether a policy \emph{needs} memory is tested by training the memoryless MLP actor with the same inputs (Table~\ref{tab:training-runs}). Whether a trained GRU policy \emph{uses} its memory is tested on the validation sets by evaluating its best checkpoint again with the hidden state $\mathbf{h}_t$ set to zero at random decisions (probability 0.014 per decision, never at a goal switch) and set to zero every 16 decisions (\SI{2.56}{\second}), which removes memory within a segment. Robustness is tested by evaluating with the sensor noise model on, although every policy was trained without noise: Gaussian noise on roll and pitch (\SI{0.01}{\radian}), yaw rate (\SI{0.01}{\radian\per\second} plus a bias of 0.005), depth (\SI{0.01}{\metre}) and velocity (\SI{0.02}{\metre\per\second} plus a bias of 0.01, 5\,\% dropouts), and on the sonar ranges (\SI{0.05}{\metre}, with 2\,\% missed and 0.5\,\% false returns).
+\paragraph{Memory ablations}
+Whether a policy \emph{needs} memory is tested by training the memoryless MLP actor with the same inputs (Table~\ref{tab:training-runs}). Whether a trained GRU policy \emph{uses} its memory is tested on the validation sets by evaluating its best checkpoint again with the hidden state $\mathbf{h}_t$ set to zero at random decisions (probability 0.014 per decision, never at a goal switch) and set to zero every 16 decisions (\SI{2.56}{\second}), which removes memory within a segment.

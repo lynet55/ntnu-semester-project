@@ -20,3 +20,5 @@ main.pdf
 _minted*
 preview/
 review/
+main_plain.*
+!main_plain.tex

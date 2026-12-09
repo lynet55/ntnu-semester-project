@@ -1,0 +1,23 @@
+% !TEX root = ../main.tex
+% Sensor-noise ablation. NOT part of the main compilation (not imported in main.tex): the scope
+% (Introduction, Scope and limitations) states that sonar noise and visual disturbances are not modelled.
+% Data: uuv-rl-env (r30-appo-priv-fixes) docs/batch2_plot_data/batch2_val_modes.json, mode none_noise;
+% raw logs on branch b2-raw-evals-v2 (experiments/eval/batch2_val/*/none_noise/). To include it,
+% \import{./Sections/}{SensorNoise} where wanted.
+\subsection{Sensor noise}
+\label{sec:results-noise}
+
+Robustness is tested by evaluating with the sensor noise model on, although every policy was trained without noise: Gaussian noise on roll and pitch (\SI{0.01}{\radian}), yaw rate (\SI{0.01}{\radian\per\second} plus a bias of 0.005), depth (\SI{0.01}{\metre}) and velocity (\SI{0.02}{\metre\per\second} plus a bias of 0.01, 5\,\% dropouts), and on the sonar ranges (\SI{0.05}{\metre}, with 2\,\% missed and 0.5\,\% false returns).
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.6\linewidth]{figures/final256/legend_scenes.pdf}\\[2pt]
+  \includegraphics[width=0.49\linewidth]{figures/final256/sensor_noise.pdf}
+  \caption[Sensor noise]{Success without and with sensor noise at test time, validation sets, GRU policies, best checkpoint (policies trained without noise). Shaded band: $\pm 5$ pp.}
+  \label{fig:sensor-noise}
+\end{figure}
+
+\paragraph{Claims:}
+\begin{itemize}
+  \item Zero-shot sensor noise (not seen in training) changes validation success by at most about 6 pp.
+\end{itemize}

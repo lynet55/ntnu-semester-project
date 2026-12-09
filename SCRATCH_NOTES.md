@@ -21,3 +21,4 @@ add the hero imahe inside the marinegym box im Method, and remove it from the ge
 
 Training dynanamics - Move this to an ablation, add bulletpoints for the fixes done to the implementation. dont write the complete paragraph. 
 
+Mapless navigation using Deep Reinforcement learning for Underwater Vehicles with sonar and camera

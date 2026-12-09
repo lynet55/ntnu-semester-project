@@ -14,7 +14,7 @@
 %                                                      never compared underwater
 %   2.4 Learned navigation underwater               -> ends with Deowan & Kelasidi:
 %                                                      memory in a map, memoryless policy
-%   2.5 Research gap                                 -> maps to RQ1-RQ3 in the Introduction
+%   2.5 Research gap                                 -> maps to RQ1-RQ2 in the Introduction
 %
 %   One home per key paper: hoeller2021learning -> 2.2 (VAE), referred back to in 2.3;
 %   kulkarni2024dce -> 2.2 (DCE), referred back to in 2.3 (GRU).
@@ -72,10 +72,9 @@ Across these works a recurring architecture can be identified. Exteroceptive mea
 \begin{itemize}
     \item Compressed-depth navigation policies (Section~\ref{sec:rw-representation}) are demonstrated on aerial and
           legged robots, with depth as the only exteroceptive input; they have not been
-          brought to UUVs or combined with sonar. $\rightarrow$ RQ1
-    \item The complementary observability of forward-looking sonar and compressed depth images, and the challenges of fusing them across 2D and 3D underwater scenes, are not characterised. $\rightarrow$ RQ2
+          brought to UUVs or combined with sonar, and when a depth camera adds information that a planar forward-looking sonar lacks, across 2D and 3D underwater scenes, is not characterised. $\rightarrow$ RQ1
     \item Underwater learned navigation keeps memory outside the policy (explicit maps)
           or uses frame stacking; learned memory inside the policy, and the effect of
           its architecture (memoryless MLP versus recurrent GRU), has not been
-          studied underwater. $\rightarrow$ RQ3
+          studied underwater. $\rightarrow$ RQ2
 \end{itemize}

@@ -41,7 +41,11 @@
 \providecommand{\Lc}{}                         % no error if \Lc already exists
 \renewcommand{\Lc}[1]{\mathcal{L}_{\mathrm{#1}}}
 % Visible to-do lists in the draft; remove before submission
-\newenvironment{todolist}{\begin{itemize}\color{red!70!black}}{\end{itemize}}
+\ifdefined\plainversion
+  \usepackage{comment}\excludecomment{todolist}   % main_plain.tex: no to-do lists
+\else
+  \newenvironment{todolist}{\begin{itemize}\color{red!70!black}}{\end{itemize}}
+\fi
 
 % Beginning of document
 \begin{document}

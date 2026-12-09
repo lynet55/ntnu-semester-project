@@ -1,0 +1,249 @@
+% Excluded from the compilation on 2026-12-09 (appendices A vehicle model, B KL weight, C latent size).
+% References to app:vehicle-model, app:beta-sweep and app:latent-size were removed from the main text.
+% !TEX root = ../main.tex
+% Moved from Background (Vehicle model) on 2026-11-25. Background keeps one sentence on the
+% notation (Simulation, BlueROV2 in MarineGym) and points here.
+\section{Vehicle model}
+\label{app:vehicle-model}
+A common approach to modelling underwater vehicles is based on Fossen's 6-DOF equations of motion \parencite{fossen2021handbook}. The motion is described using two reference frames: an Earth-fixed North-East-Down (NED) frame $\{n\}$, which is treated as inertial, and a body-fixed frame $\{b\}$ with its origin at the vehicle centre and with $x^b$ pointing forward, $y^b$ to starboard and $z^b$
+down. The state of the vehicle is given by
+\begin{beqn}
+\begin{aligned}
+\boldsymbol{\eta} &= [x^n,\, y^n,\, z^n,\, \phi,\, \theta,\, \psi]^\top \in \mathbb{R}^6, \\
+\boldsymbol{\nu}  &= [u,\, v,\, w,\, p,\, q,\, r]^\top \in \mathbb{R}^6,
+\end{aligned}
+\end{beqn}
+where $\boldsymbol{\eta}$ is the position $(x^n, y^n, z^n)$ and orientation, given as the Euler angles roll $\phi$, pitch $\theta$ and yaw $\psi$, of the vehicle expressed in $\{n\}$. $\boldsymbol{\nu}$ is the vector of linear velocities (surge $u$, sway $v$, heave $w$) and angular velocities (roll rate $p$, pitch rate $q$, yaw rate $r$) expressed in $\{b\}$. The two are related by the kinematic equation
+\begin{beqn}
+\begin{aligned}
+\dot{\boldsymbol{\eta}} = \mathbf{J}_\Theta(\boldsymbol{\eta})\,\boldsymbol{\nu},
+\qquad
+\mathbf{J}_\Theta(\boldsymbol{\eta}) =
+\begin{bmatrix}
+\mathbf{R}^n_b(\boldsymbol{\Theta}) & \mathbf{0}_{3\times 3} \\
+\mathbf{0}_{3\times 3} & \mathbf{T}_\Theta(\boldsymbol{\Theta})
+\end{bmatrix} \in \mathbb{R}^{6\times 6},
+\end{aligned}
+\end{beqn}
+where $\boldsymbol{\Theta} = [\phi, \theta, \psi]^\top$, $\mathbf{R}^n_b \in \mathbb{R}^{3\times 3}$ is the rotation matrix from $\{b\}$ to $\{n\}$, and $\mathbf{T}_\Theta \in \mathbb{R}^{3\times 3}$ maps the body angular rates to Euler-angle rates.
+
+The dynamics are given by
+\begin{beqn}
+\begin{aligned}
+\mathbf{M}\dot{\boldsymbol{\nu}}
++ \mathbf{C}(\boldsymbol{\nu})\boldsymbol{\nu}
++ \mathbf{D}(\boldsymbol{\nu})\boldsymbol{\nu}
++ \mathbf{g}(\boldsymbol{\eta})
+= \boldsymbol{\tau},
+\end{aligned}
+\end{beqn}
+where $\boldsymbol{\tau} \in \mathbb{R}^6$ is the vector of control forces and
+moments produced by the thrusters, and
+\begin{beqn}
+\begin{aligned}
+\mathbf{M} &= \mathbf{M}_{RB} + \mathbf{M}_A \in \mathbb{R}^{6\times 6}, \\
+\mathbf{C}(\boldsymbol{\nu}) &= \mathbf{C}_{RB}(\boldsymbol{\nu}) + \mathbf{C}_A(\boldsymbol{\nu}) \in \mathbb{R}^{6\times 6}, \\
+\mathbf{D}(\boldsymbol{\nu}) &= \mathbf{D}_L + \mathbf{D}_{NL}(\boldsymbol{\nu}) \in \mathbb{R}^{6\times 6}, \\
+\mathbf{g}(\boldsymbol{\eta}) &\in \mathbb{R}^{6}.
+\end{aligned}
+\end{beqn}
+The rigid-body terms depend only on the vehicle itself. $\mathbf{M}_{RB}$ is the
+rigid-body mass and inertia matrix, and $\mathbf{C}_{RB}(\boldsymbol{\nu})$
+contains the rigid-body Coriolis and centripetal terms. The hydrodynamic
+contributions come from the surrounding water. The added-mass matrix
+$\mathbf{M}_A$ accounts for the inertia of the fluid that is accelerated
+together with the vehicle, and $\mathbf{C}_A(\boldsymbol{\nu})$ contains the
+corresponding added-mass Coriolis and centripetal terms. The damping matrix
+$\mathbf{D}(\boldsymbol{\nu})$ combines linear skin friction $\mathbf{D}_L$ with
+quadratic drag $\mathbf{D}_{NL}(\boldsymbol{\nu})$, which grows with the
+velocity. Finally, $\mathbf{g}(\boldsymbol{\eta})$ is the vector of restoring
+forces and moments from gravity and buoyancy, which act at the centre of
+gravity and the centre of buoyancy respectively. Placing the centre of gravity
+below the centre of buoyancy gives the vehicle passive stability in roll and
+pitch.
+
+The control forces and moments are produced by the thrusters,
+\begin{beqn}
+\begin{aligned}
+\boldsymbol{\tau} = \mathbf{T}\mathbf{f}, \qquad
+\mathbf{T} \in \mathbb{R}^{6\times 6}, \quad \mathbf{f} \in \mathbb{R}^{6},
+\end{aligned}
+\end{beqn}
+where $\mathbf{f}$ holds the forces of the six thrusters on the BlueROV2
+and $\mathbf{T}$ is the thruster configuration matrix, determined by the
+position and direction of each thruster. The hydrodynamic and physical
+parameters follow the MarineGym BlueROV2 URDF and match those reported
+in \textcite{deowan2026unified}.
+
+% Encoder parameter choices. Figures: uuv-rl-env (appo-gru-envs) scripts/plot_report_results.py
+% --only beta latent. Sources: experiments/encoders/dce/dce_D002_b*_26373088/eval_*.json (β sweep),
+% uuv-rl-env-reduced-latent experiments/latent_reduce/results.json (reduced latent),
+% experiments/encoders/dce/dce_D002_b1_z{8,16}_2638321{7,8}/eval_*.json (small encoders, eval job 26406396),
+% metrics.jsonl of R14_*_{raw,zero} and R16_*_dims{8,16} (policies).
+\section{KL weight of the depth encoder}
+\label{app:beta-sweep}
+The depth encoder was trained with five KL weights $\beta$, each for 100 epochs on the training set, and the checkpoint with the lowest validation reconstruction loss was evaluated on the test set and on the shifted test set (Figure~\ref{fig:beta-sweep}, Table~\ref{tab:beta-sweep}). Near pixels are those whose target is closer than \SI{2}{\metre}. The encoder used by the policy has $\beta = 1$.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/beta_sweep/legend.pdf}\\[2pt]
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/beta_sweep/rmse.pdf}
+    \caption{Reconstruction error}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/beta_sweep/kl.pdf}
+    \caption{KL divergence}
+  \end{subfigure}
+
+  \smallskip
+  \includegraphics[width=0.70\linewidth]{figures/beta_sweep/legend_scene.pdf}\\[2pt]
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/beta_sweep/rmse_scene.pdf}
+    \caption{Near-pixel error per scene, test set}
+  \end{subfigure}
+  \caption{KL weight sweep of the depth encoder. The dotted line marks $\beta = 1$.}
+  \label{fig:beta-sweep}
+\end{figure}
+
+\begin{table}[ht]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \caption{KL weight sweep. RMSE of the reconstructed collision image in metres; reconstruction loss and KL per image on the test set.}
+  \label{tab:beta-sweep}
+  \begin{tabular}{@{}rrrrrrrrrr@{}}
+    \toprule
+    & & & & \multicolumn{4}{c}{Test set} & \multicolumn{2}{c}{Shifted test set} \\
+    \cmidrule(lr){5-8}\cmidrule(l){9-10}
+    $\beta$ & Best epoch & KL & Recon. & All & Near & Near, 2D & Near, 3D & All & Near \\
+    \midrule
+    0.3 & 69 & 86.8 & \textbf{150.7} & \textbf{1.29} & \textbf{1.28} & 0.99 & \textbf{1.51} & \textbf{1.19} & \textbf{1.16} \\
+    1 & 72 & 48.0 & 164.8 & 1.34 & \textbf{1.28} & \textbf{0.98} & 1.53 & 1.24 & 1.17 \\
+    3 & 95 & 28.6 & 184.4 & 1.42 & 1.33 & 1.02 & 1.58 & 1.31 & 1.22 \\
+    10 & 92 & 14.9 & 233.3 & 1.60 & 1.47 & 1.15 & 1.74 & 1.47 & 1.34 \\
+    30 & 96 & 7.1 & 330.4 & 1.90 & 1.75 & 1.32 & 2.09 & 1.74 & 1.58 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Size of the depth latent}
+\label{app:latent-size}
+Of the 64 latent dimensions of the encoder, 31 carry information (KL above 0.1 nats on the test set, 48.0 nats in total) and the other 33 have collapsed to the prior (Figure~\ref{fig:latent-kl}). The active dimensions are nearly independent, so no small linear subspace holds most of the latent. Figure~\ref{fig:latent-k} and Table~\ref{tab:latent-k} show the reconstruction when only $k$ values are kept and the others are set to their mean: either the $k$ dimensions with the largest KL, or the first $k$ principal components. Table~\ref{tab:latent-small} compares the top-KL dimensions with encoders trained with a latent of 8 and 16 dimensions. Table~\ref{tab:latent-policy} and Figure~\ref{fig:latent-policy} give the single-goal policies trained with 0 (zeroed), 8, 16 and 64 latent values in the input.
+
+\begin{figure}[ht]
+  \centering
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/latent_size/kl_per_dim.pdf}
+    \caption{KL per dimension}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/latent_size/explained.pdf}
+    \caption{Principal components of the latent mean}
+  \end{subfigure}
+  \caption{Information in the 64-dimensional latent mean, test set. The dashed line marks the eight dimensions given to the policy.}
+  \label{fig:latent-kl}
+\end{figure}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.88\linewidth]{figures/latent_size/legend_k.pdf}\\[2pt]
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/latent_size/rmse_k.pdf}
+    \caption{Reduced 64-dimensional latent}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/latent_size/small_dce.pdf}
+    \caption{Encoders trained with a smaller latent}
+  \end{subfigure}
+
+  \smallskip
+  \includegraphics[width=0.88\linewidth]{figures/latent_size/legend_small.pdf}
+  \caption{Near-pixel reconstruction error against the number of latent values, test set.}
+  \label{fig:latent-k}
+\end{figure}
+
+\begin{table}[ht]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \caption{Reconstruction from $k$ latent values. RMSE in metres; IoU of the near masks (decoded distance below \SI{2}{\metre}) against the decoding of the full latent. Full latent: test set RMSE 1.34, near 1.28, near 2D 0.98, near 3D 1.53; shifted set RMSE 1.24.}
+  \label{tab:latent-k}
+  \begin{tabular}{@{}rlrrrrrrr@{}}
+    \toprule
+    & & \multicolumn{5}{c}{Test set} & \multicolumn{2}{c}{Shifted test set} \\
+    \cmidrule(lr){3-7}\cmidrule(l){8-9}
+    $k$ & Kept & All & Near & Near, 2D & Near, 3D & IoU & All & IoU \\
+    \midrule
+    4 & Top-KL & \textbf{2.56} & \textbf{2.76} & \textbf{2.28} & \textbf{3.17} & \textbf{0.46} & \textbf{2.33} & \textbf{0.54} \\
+    4 & PCA & 2.78 & 3.20 & 2.79 & 3.56 & 0.35 & 2.58 & 0.44 \\
+    \midrule
+    8 & Top-KL & \textbf{2.09} & \textbf{1.95} & \textbf{1.53} & \textbf{2.30} & \textbf{0.60} & \textbf{1.88} & \textbf{0.66} \\
+    8 & PCA & 2.34 & 2.39 & 1.94 & 2.76 & 0.49 & 2.13 & 0.56 \\
+    \midrule
+    16 & Top-KL & \textbf{1.61} & \textbf{1.43} & \textbf{1.08} & \textbf{1.72} & \textbf{0.74} & \textbf{1.46} & \textbf{0.78} \\
+    16 & PCA & 1.92 & 1.88 & 1.39 & 2.26 & 0.62 & 1.74 & 0.67 \\
+    \midrule
+    32 & Top-KL & 1.34 & 1.28 & 0.98 & 1.53 & 0.99 & 1.24 & 0.99 \\
+    32 & PCA & 1.34 & 1.28 & 0.98 & 1.53 & 0.99 & 1.24 & 0.99 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[ht]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \caption{Encoders trained with a smaller latent ($\beta = 1$, same data, best checkpoint) against the top-KL dimensions of the 64-dimensional encoder. RMSE in metres.}
+  \label{tab:latent-small}
+  \begin{tabular}{@{}lrrrrrrrr@{}}
+    \toprule
+    & & & \multicolumn{4}{c}{Test set} & \multicolumn{2}{c}{Shifted test set} \\
+    \cmidrule(lr){4-7}\cmidrule(l){8-9}
+    Latent & Best epoch & KL & All & Near & Near, 2D & Near, 3D & All & Near \\
+    \midrule
+    8, trained & 41 & 23.8 & \textbf{1.81} & \textbf{1.61} & \textbf{1.21} & \textbf{1.94} & \textbf{1.64} & \textbf{1.44} \\
+    8 of 64, top-KL & -- & -- & 2.09 & 1.95 & 1.53 & 2.30 & 1.88 & -- \\
+    \midrule
+    16, trained & 62 & 37.2 & \textbf{1.52} & \textbf{1.42} & \textbf{1.06} & \textbf{1.71} & \textbf{1.38} & 1.28 \\
+    16 of 64, top-KL & -- & -- & 1.61 & 1.43 & 1.08 & 1.72 & 1.46 & -- \\
+    \midrule
+    64, trained & 72 & 48.0 & 1.34 & 1.28 & 0.98 & 1.53 & 1.24 & 1.17 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/latent_size/policy_pil.pdf}
+    \caption{2D pillars}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/latent_size/policy_flt.pdf}
+    \caption{3D floating objects}
+  \end{subfigure}
+  \caption{Single-goal success rate on the evaluation set against the number of latent values in the policy input: best checkpoint (B) and iteration 900.}
+  \label{fig:latent-policy}
+\end{figure}
+
+% R14_{pil,flt}_{zero,raw} (26381575/79, 26381574/78): 64 x 32 steps per iteration;
+% R16_{pil,flt}_dims{8,16} (26383325-28): 64 x 64 steps per iteration.
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{Single-goal policies with sonar and $k$ latent values: success on the evaluation set (best checkpoint, iteration) and at iteration 900, and the training collision rate over iterations 800--999. The 0 and 64 runs used 64 $\times$ 32 steps per iteration, the 8 and 16 runs 64 $\times$ 64.}
+  \label{tab:latent-policy}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    & \multicolumn{3}{c}{2D pillars} & \multicolumn{3}{c}{3D floating objects} \\
+    \cmidrule(lr){2-4}\cmidrule(l){5-7}
+    $k$ & Best & @900 & Train coll. & Best & @900 & Train coll. \\
+    \midrule
+    0 (zeroed) & 0.92 (900) & \textbf{0.92} & 0.20 & 0.78 (500) & 0.78 & 0.28 \\
+    8 & \textbf{0.94} (600) & 0.91 & \textbf{0.11} & \textbf{0.81} (900) & \textbf{0.81} & \textbf{0.19} \\
+    16 & \textbf{0.94} (500) & 0.83 & 0.16 & 0.80 (600) & 0.64 & 0.27 \\
+    64 & 0.80 (300) & 0.55 & 0.37 & 0.39 (600) & 0.23 & 0.77 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
