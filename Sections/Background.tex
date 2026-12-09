@@ -162,6 +162,37 @@ Another popular variation of the LSTM is the Gated Recurrent Unit (GRU) introduc
 \end{figure}
 
 \subsection{Autoencoders and VAEs}
+% Moved from Related Work (Encoders trained on reconstruction)
+Another common way to compress data is with so called Auto Encoders (AE), which produce a compressed latent representation of the original input data \parencite{hinton2006reducing}. AEs work by defining two neural networks, one called an encoder and a decoder. The Encoder is constructed in a way so that the input dimensions are of the input data, while the output dimension is set to the desired compression dimension. The compressed representation is called a latent representation, and commonly denoted $z$. The decoder is on the other hand designed oppositely, so that the input dimension is matching the latent and the output dimension map back into the original input data. This is commonly visualized as a bottleneck as in Figure~\ref{fig:vae}. The Encoder and Decoder is jointly trained on a dataset passed through both networks sequentially, and are penalized with a loss that penalizes the difference between the input data and the reconstructed data. The latent representation, the encoder maps to will then retain most of the information in the original data while the dimensions are reduced. For images, convolutional encoders and decoders preserve spatial structure and shares their weights across images improving spatial understanding \parencite{masci2011stacked}. Variational Auto Encoders (VAEs) are a common extention of AE, and are designed to keep latent representations resembling a normal distribution \parencite{kingma2014auto}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\linewidth]{figures/vae.pdf}
+    \caption{Canonical Variational Auto Encoder (VAE)}
+    \label{fig:vae}
+\end{figure}
+
+% Standard beta-VAE objective; expand in the TODO list below
+The VAE is trained by minimising the negative evidence lower bound, with the KL term weighted by $\beta$ \parencite{kingma2014auto},
+\begin{equation}
+  \mathcal{L}^{\mathrm{VAE}} = \mathbb{E}_{q(\mathbf{z}\mid D_t)}\bigl[\lVert D_t - \hat D_t \rVert_2^2\bigr]
+  + \beta\, D_{\mathrm{KL}}\bigl(q(\mathbf{z}\mid D_t)\,\Vert\,\mathcal{N}(\mathbf{0},\mathbf{I})\bigr),
+  \label{eq:vae-loss}
+\end{equation}
+where $\hat D_t$ is the image reconstructed by the decoder.
+
+% TODO theory missing:
+\begin{itemize}
+  \item Probabilistic encoder $q(\mathbf{z}\mid D_t;\mathbf{w}_{\mathrm{enc}})$ outputting
+        $\boldsymbol{\mu}^{\mathrm{VAE}}_t$, $\boldsymbol{\sigma}^{\mathrm{VAE}}_t$, and the
+        reparameterisation trick $\mathbf{z} = \boldsymbol{\mu} + \boldsymbol{\sigma}\odot\boldsymbol{\epsilon}$
+        (pick a noise symbol not in the registry; $\epsilon$ is the PPO clip range).
+  \item The evidence lower bound (ELBO): reconstruction term + $D_{\mathrm{KL}}$ to
+        $\mathcal{N}(\mathbf{0},\mathbf{I})$ \parencite{kingma2014auto}.
+  \item $\beta$-weighting of the KL term and its effect on a smoother, more
+        disentangled latent space.
+  \item Why only the encoder is kept at policy time.
+\end{itemize}
 
 \subsection{Collision images}
 
