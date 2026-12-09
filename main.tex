@@ -8,8 +8,6 @@
 \usepackage{amsmath, amssymb}
 \setcounter{MaxMatrixCols}{20} % allow wide bmatrix rows
 \usepackage{booktabs} % \toprule, \midrule, \bottomrule
-\usepackage{array} % L{width}: ragged-right paragraph column
-\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage{xcolor}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
@@ -23,14 +21,9 @@
 \usepackage{tcolorbox}            % no options -> no option clash
 \tcbuselibrary{skins,theorems}    % provides 'enhanced' and 'ams equation/align'
 
-\definecolor{bbCanvas}{HTML}{EAF2FB}
-\definecolor{bbRule}{HTML}{BFD1E6}
-\definecolor{bbInk}{HTML}{0F1B2D}
-\definecolor{bbSignal}{HTML}{1D5FD1}
-
 \tcbset{
   eqbox/.style={
-    enhanced, colback=bbCanvas, colframe=bbCanvas, boxrule=0pt, frame hidden, arc=0pt,
+    enhanced, colback=blue!8, colframe=blue!8, boxrule=0pt, arc=2pt,
     left=4pt, right=4pt, top=-2pt, bottom=2pt,
     before skip=6pt, after skip=6pt
   }
@@ -41,11 +34,7 @@
 \providecommand{\Lc}{}                         % no error if \Lc already exists
 \renewcommand{\Lc}[1]{\mathcal{L}_{\mathrm{#1}}}
 % Visible to-do lists in the draft; remove before submission
-\ifdefined\plainversion
-  \usepackage{comment}\excludecomment{todolist}   % main_plain.tex: no to-do lists
-\else
-  \newenvironment{todolist}{\begin{itemize}\color{red!70!black}}{\end{itemize}}
-\fi
+\newenvironment{todolist}{\begin{itemize}\color{red!70!black}}{\end{itemize}}
 
 % Beginning of document
 \begin{document}
