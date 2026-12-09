@@ -1,0 +1,78 @@
+% !TEX root = ../main.tex
+% Attention-based navigation stack in the bb_theme figure style.
+% Use inside a figure environment:  \input{figures/nav-stack-attention.tex}
+% Needs: tikz with arrows.meta (loaded in main.tex), amsmath, amssymb.
+\definecolor{vaeInk}{HTML}{0F1B2D}
+\definecolor{vaeHatch}{HTML}{2F3FD0}
+\definecolor{vaeSignal}{HTML}{1D5FD1}
+\definecolor{vaeMuted}{HTML}{56677F}
+\definecolor{vaeFill}{HTML}{EEF3FB}
+\begin{tikzpicture}[
+    font=\footnotesize, line cap=round, line join=round,
+    wire/.style={draw=vaeInk, line width=0.6pt, -{Stealth[length=4.5pt, width=3.5pt]}},
+    blk/.style={draw=vaeInk, line width=0.7pt, fill=vaeFill, rounded corners=2pt,
+                minimum width=2.0cm, minimum height=0.85cm, align=center, inner sep=2pt},
+    sens/.style={blk, fill=white},
+    lbl/.style={font=\scriptsize, text=vaeInk, inner sep=1.5pt},
+  ]
+  % ---------- emulated sensors: exteroceptive vs proprioceptive ----------
+  \draw[vaeMuted, line width=0.5pt, dash pattern=on 2pt off 1.5pt, rounded corners=4pt]
+       (-1.25,-0.55) rectangle (1.25,2.45);
+  \node[anchor=north west, text=vaeMuted, font=\scriptsize] at (-1.2,2.42) {exteroceptive};
+
+  \draw[vaeMuted, line width=0.5pt, dash pattern=on 2pt off 1.5pt, rounded corners=4pt]
+       (-1.25,-2.35) rectangle (1.25,-0.75);
+  \node[anchor=north west, text=vaeMuted, font=\scriptsize] at (-1.2,-0.78) {proprioceptive};
+
+  % ---------- sensors ----------
+  \node[sens] (cam) at (0,1.5)   {Depth camera};
+  \node[sens] (fls) at (0,0.05)  {FLS};
+  \node[sens] (ins) at (0,-1.65) {IMU, DVL,\\pressure, goal};
+
+  % ---------- feature extraction: trapezoid encoder + sector features ----------
+  \draw[draw=vaeInk, line width=0.7pt, fill=white, dash pattern=on 2.5pt off 1.8pt]
+       (2.05,2.05) -- (3.85,1.80) -- (3.85,1.20) -- (2.05,0.95) -- cycle;
+  \node[align=center, font=\scriptsize, text=vaeInk] at (2.95,1.5) {Depth\\encoder};
+  \coordinate (dceW) at (2.05,1.5);
+  \coordinate (dceE) at (3.85,1.5);
+
+  \node[blk, minimum width=1.8cm] (sec) at (2.95,0.05) {Sector\\features};
+
+  % ---------- attention fusion block ----------
+  \node[blk, fill=vaeSignal!10, minimum width=1.9cm, minimum height=2.15cm]
+       (attn) at (5.65,0.78) {Cross-modal\\attention};
+
+  % ---------- policy input concatenation bar ----------
+  \draw[draw=vaeInk, line width=0.7pt, fill=vaeSignal!25] (7.45,-1.95) rectangle (7.75,1.45);
+  \coordinate (xin) at (7.75,-0.25);
+  \node[lbl, anchor=south] at (7.6,1.45) {$\mathbf{x}_t$};
+
+  % ---------- single recurrent policy block ----------
+  \node[blk, fill=vaeSignal!16, minimum width=2.5cm, minimum height=1.25cm]
+       (pol) at (10.0,-0.25) {Recurrent policy\\$\pi_\theta$};
+  % recurrence self-loop: h_{t-1}
+  \draw[wire] (pol.north east) ++(-0.3,0) -- ++(0,0.55) -- ++(-1.9,0)
+        node[lbl, above, pos=0.5] {$\mathbf{h}_{t-1}$} -- ++(0,-0.55);
+
+  % ---------- vehicle loop ----------
+  \node[blk]  (scl)  at (10.0,-3.15) {Scaling $\mathbf{S}$};
+  \node[blk]  (ctrl) at (6.5,-3.15)  {Velocity\\controller};
+  \node[sens] (veh)  at (2.95,-3.15) {BlueROV2\\(MarineGym)};
+
+  % ---------- wires: sensors to features & attention ----------
+  \draw[wire] (cam) -- node[lbl, above] {$D_t$} (dceW);
+  \draw[wire] (fls) -- node[lbl, above] {$\mathbf{r}_t$} (sec);
+  \draw[wire] (dceE) -- node[lbl, above] {$\xi^{\mathrm{depth}}_t$} (4.7,1.5);
+  \draw[wire] (sec.east) -- node[lbl, above] {$\xi^{\mathrm{sonar}}_t$} (4.7,0.05);
+  \draw[wire] (attn.east) -- node[lbl, above] {$\xi^{\mathrm{fused}}_t$} (7.45,0.78);
+  \draw[wire] (ins.east) -- node[lbl, above, pos=0.45] {states, goal} (7.45,-1.65);
+
+  % ---------- wires: policy ----------
+  \draw[wire] (xin) -- (pol.west);
+
+  % ---------- wires: action to vehicle and back ----------
+  \draw[wire] (pol.south) -- node[lbl, right] {$\mathbf{a}_t$} (scl.north);
+  \draw[wire] (scl.west) -- node[lbl, above] {$\boldsymbol{\nu}^{*}_t$} (ctrl.east);
+  \draw[wire] (ctrl.west) -- node[lbl, above] {$\boldsymbol{\tau}$} (veh.east);
+  \draw[wire] (veh.west) -- (0,-3.15) -- node[lbl, right, pos=0.5] {$o_{t+1}$} (ins.south);
+\end{tikzpicture}

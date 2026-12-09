@@ -1,0 +1,7 @@
+% Generated with the figure; edit the layout and caption in its script. Needs graphicx, subcaption, siunitx.
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{figures/dataset_split.pdf}
+  \caption[Size of the encoder datasets by scene family.]{Size of the encoder datasets by scene family. Training and validation images come from the same sampling runs, split 90/10 by layout, so that all views of a layout are on the same side. The walls encoder draws its own split over its larger training set, so its pillars and floating-objects split differs from the first encoder's. The test sets repeat the same scene distributions with other seeds, and the shifted test set changes the scene parameters (Table~\ref{tab:dataset-split}). No two sampling runs share a seed. Counts are the images used: of the 164,304 sampled images, 10,182 (\SI{6.2}{\percent}) have too few edge pixels for a collision image (mostly close views of a wall) and 265 are close-up views where almost the whole collision image is in collision; both are left out.}
+  \label{fig:dataset-split}
+\end{figure}

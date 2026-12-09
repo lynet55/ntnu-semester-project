@@ -48,7 +48,7 @@ Using CNNs to for control of higher dimensional problems with the introduction o
 Following the idea mentioned of only keeping information relevant to collision avoidance and navigation as the latent representation (Section~\ref{sec:rw-navigation}), several works from the Autonomous Robots Lab at NTNU are relevant. \textcite{kulkarni2023semantically} introduced a VAE trained on real and simulated depth images and trains the VAE by a reconstruction loss weighted by a semantically informed loss, ignoring the contributions of missing depth information (invalid pixels). The Deep Collision Encoder \parencite{kulkarni2023task, kulkarni2024dce} trains the latent on a task-driven objective, reconstructing a collision-aware image rather than the raw depth, and keeps it frozen during RL for aerial navigation. A similar task driven approach was taken by \textcite{hoeller2021learning}, where they notably note that the dataset collected for training the VAE was collected by spawning the camera at random locations in random environments in simulation and from different real-world deployments of the robot. In their case, around 50,000 images from simulation and 20,000 images from real deployment. The images were then processed and used for training, notably this is only a indication of the amount of data typically used for training such a VAE and the processing is an independent linage of work from what was done at NTNU. 
 
 \paragraph{Other encoders}
-Where the exteroceptive input is already structured, such as height samples from an elevation map, multilayer perceptron (MLP) encoders are used \parencite{miki2022learning}, and transformers have been applied directly to raw point clouds \parencite{yuan2025reasan}. Depth foundation models such as DeFM \parencite{patel2026defm} offer a general-purpose embedding pretrained on large depth datasets, which can be frozen and fed to a policy without task-specific training. These choices determine whether the representation is shaped by the policy objective or fixed before policy learning \parencite{lesort2018state}.
+End-to-end convolutional neural networks (CNNs) \parencite{lecun1998gradient} remain one of the most prominent encoder families for visual and depth-based navigation, either trained jointly with the policy or initialised from pretrained backbones as noted above \parencite{loquercio2018dronet, agarwal2023legged, manderson2020vision, shafer2026endtoend}. Where the exteroceptive input is already structured, such as height samples from an elevation map, multilayer perceptron (MLP) encoders are used \parencite{miki2022learning}, and transformers have been applied directly to raw point clouds \parencite{yuan2025reasan}. Depth foundation models such as DeFM \parencite{patel2026defm} offer a general-purpose embedding pretrained on large depth datasets, which can be frozen and fed to a policy without task-specific training. These choices determine whether the representation is shaped by the policy objective or fixed before policy learning \parencite{lesort2018state}.
 
 \subsection{Memory in navigation policies}
 \label{sec:rw-memory}
@@ -73,10 +73,9 @@ Across these works a recurring architecture can be identified. Exteroceptive mea
     \item Compressed-depth navigation policies (Section~\ref{sec:rw-representation}) are demonstrated on aerial and
           legged robots, with depth as the only exteroceptive input; they have not been
           brought to UUVs or combined with sonar. $\rightarrow$ RQ1
-    \item The limitations of such policies under underwater sensing and dynamics are
-          not characterised. $\rightarrow$ RQ2
+    \item The complementary observability of forward-looking sonar and compressed depth images, and the challenges of fusing them across 2D and 3D underwater scenes, are not characterised. $\rightarrow$ RQ2
     \item Underwater learned navigation keeps memory outside the policy (explicit maps)
           or uses frame stacking; learned memory inside the policy, and the effect of
-          its architecture (none / recurrent / spatially-enhanced), has not been
+          its architecture (memoryless MLP versus recurrent GRU), has not been
           studied underwater. $\rightarrow$ RQ3
 \end{itemize}

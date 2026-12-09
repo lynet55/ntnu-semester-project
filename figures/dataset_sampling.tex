@@ -1,0 +1,77 @@
+% Generated with the figure; edit the layout and caption in its script. Needs graphicx, subcaption, siunitx.
+\begin{figure}[ht]
+  \centering
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/dataset_sampling/pillars_2d_top.pdf}\\
+    \includegraphics[width=\linewidth]{figures/dataset_sampling/pillars_2d_side.pdf}
+    \caption{2D pillars}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/dataset_sampling/floating_3d_top.pdf}\\
+    \includegraphics[width=\linewidth]{figures/dataset_sampling/floating_3d_side.pdf}
+    \caption{3D floating objects}
+  \end{subfigure}
+
+  \smallskip
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \begin{minipage}[t]{0.32\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/dataset_sampling/pillars_2d_depth_1.pdf}\\
+    {\footnotesize 1}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.32\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/dataset_sampling/pillars_2d_depth_2.pdf}\\
+    {\footnotesize 2}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.32\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/dataset_sampling/pillars_2d_depth_3.pdf}\\
+    {\footnotesize 3}
+  \end{minipage}
+    \caption{Depth at poses 1 to 3 of (a)}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \begin{minipage}[t]{0.32\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/dataset_sampling/floating_3d_depth_1.pdf}\\
+    {\footnotesize 1}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.32\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/dataset_sampling/floating_3d_depth_2.pdf}\\
+    {\footnotesize 2}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.32\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/dataset_sampling/floating_3d_depth_3.pdf}\\
+    {\footnotesize 3}
+  \end{minipage}
+    \caption{Depth at poses 1 to 3 of (b)}
+  \end{subfigure}
+
+  
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/dataset_sampling/walls_3d_deep_top.pdf}\\
+    \includegraphics[width=\linewidth]{figures/dataset_sampling/walls_3d_deep_side.pdf}
+    \caption{Walls}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \begin{minipage}[t]{0.32\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/dataset_sampling/walls_3d_deep_depth_1.pdf}\\
+    {\footnotesize 1}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.32\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/dataset_sampling/walls_3d_deep_depth_2.pdf}\\
+    {\footnotesize 2}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.32\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/dataset_sampling/walls_3d_deep_depth_3.pdf}\\
+    {\footnotesize 3}
+  \end{minipage}\\[6pt]
+    \includegraphics[width=\linewidth]{figures/dataset_sampling/colorbar_range.pdf}
+    \caption{Depth at poses 1 to 3 of (e)}
+  \end{subfigure}
+  \caption[How the depth images are sampled.]{How the depth images are sampled. A new layout is generated in every environment each 10 rounds, and each round one camera pose is drawn per environment. (a, b, e) One layout of each scene family, from above (top) and from the side (below, vertical axis stretched 1.5 times) in the NED frame $\{n\}$, with three of the 10 poses one environment drew in it. Dots are vehicle positions, wedges the camera's \SI{90}{\degree} horizontal field of view, grey shapes the objects and the dashed rectangle the region poses are drawn from. (c, d, f) The raw range images $R^{\mathrm{img}}_t \in \mathbb{R}_{\ge 0}^{72 \times 128}$ at the numbered poses, examples with obstacles at near to far range. The clearance between vehicle hull and objects, in any direction, is \SIlist{0.34;0.79;1.41}{\metre} in (a), \SIlist{0.17;0.80;1.15}{\metre} in (b), \SIlist{0.11;0.42;0.95}{\metre} in (e). Darker is nearer; the lightest shade is \SI{10}{\metre} or no return. The normalised depth image $D_t$ is $R^{\mathrm{img}}_t$ divided by this maximum range. The solid and dashed lines in (a, b) are the two free routes the generator guarantees from the start (open circle) to the goal (filled circle); they are not driven paths. In (e) each window shows as a gap: only the wall beside it is drawn from above, and only the wall above and below it from the side, not stretched.}
+  \label{fig:dataset-sampling}
+\end{figure}

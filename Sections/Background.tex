@@ -14,11 +14,22 @@ Following \textcite[Sec.~3.1]{sutton2018reinforcement}, a learner and decision-m
 \end{figure}
 
 \paragraph{Problem formulation}
-We formally define the problem as a Markov decision process (MDP) for single-agent reinforcement learning (RL). Adopting the notation of \textcite{song2023reaching}, an MDP is defined by the tuple $\mathcal{M} = (\mathcal{S}, \mathcal{A}, \mathcal{P}, R, \mathcal{P}_0, \gamma)$, where the state space $\mathcal{S}$ and the action space $\mathcal{A}$ are continuous, $\mathcal{P}(\mathbf{s}_{t+1} \mid \mathbf{s}_t, \mathbf{a}_t)$ is the state transition probability, $R : \mathcal{S} \times \mathcal{A} \to \mathbb{R}$ is the reward function, $\mathcal{P}_0$ is the initial state distribution and $\gamma \in [0,1)$ is the discount factor.
+We formally define the problem as a Markov decision process (MDP) for single-agent reinforcement learning (RL). Following \textcite[Ch.~3]{sutton2018reinforcement}, an MDP is defined by the tuple $\mathcal{M} = (\mathcal{S}, \mathcal{A}, \mathcal{P}, R, \mathcal{P}_0, \gamma)$, where the state space $\mathcal{S}$ and the action space $\mathcal{A}$ are continuous, $\mathcal{P}(\mathbf{s}_{t+1} \mid \mathbf{s}_t, \mathbf{a}_t)$ is the state transition probability, $R : \mathcal{S} \times \mathcal{A} \to \mathbb{R}$ is the reward function, $\mathcal{P}_0$ is the initial state distribution and $\gamma \in [0,1)$ is the discount factor.
 
 The agent and environment interact in a sequence of discrete time steps. At each time step $t$, the agent receives some representation of the environment's state $\mathbf{s}_t \in \mathcal{S}$ and selects an action $\mathbf{a}_t \in \mathcal{A}$. The mapping from states to probabilities of each possible action is called the agent's \textit{policy} \parencite{sutton2018reinforcement}.
 
-In practice, the state $\mathbf{s}_t$ is not always fully observable to the policy. When the observation $o_t$ does not match the state $\mathbf{s}_t$ of the environment, the problem no longer fits the canonical definition of an MDP used by \textcite{sutton2018reinforcement}. Instead, we formulate the RL problem as a partially observable Markov decision process (POMDP), where the policy acts on observations, $\pi_\theta(\mathbf{a}_t \mid o_t)$, following \textcite{song2023reaching}.
+The objective of RL is to find an optimal policy $\pi^*$ that determines how the agent should act given a state so as to maximise the expected future discounted return $G_t = \sum_{k=0}^{T-t} \gamma^k R_{t+k}$,
+\begin{beqn}
+  \max_{\theta}\; J(\theta) = \mathbb{E}_{\pi_\theta}\!\left[\sum_{t=0}^{T} \gamma^t R_t\right].
+  \label{eq:rl-objective}
+\end{beqn}
+Finding such a policy boils down to estimating the value of being in a state, $V^\pi(\mathbf{s}) = \mathbb{E}_\pi[G_t \mid \mathbf{s}_t = \mathbf{s}]$, or of taking a particular action in a given state, $Q^\pi(\mathbf{s}, \mathbf{a}) = \mathbb{E}_\pi[G_t \mid \mathbf{s}_t = \mathbf{s}, \mathbf{a}_t = \mathbf{a}]$. For an optimal policy, the optimal value function satisfies the Bellman optimality equation \parencite[Sec.~3.6]{sutton2018reinforcement},
+\begin{beqn}
+  Q^*(\mathbf{s}, \mathbf{a}) = \mathbb{E}\!\left[R_{t+1} + \gamma \max_{\mathbf{a}'} Q^*(\mathbf{s}_{t+1}, \mathbf{a}') \;\middle|\; \mathbf{s}_t = \mathbf{s},\, \mathbf{a}_t = \mathbf{a}\right].
+  \label{eq:bellman}
+\end{beqn}
+
+In practice, the state $\mathbf{s}_t$ is not always fully observable to the policy. When the observation $o_t$ does not match the state $\mathbf{s}_t$ of the environment, the problem no longer fits the canonical definition of an MDP used by \textcite{sutton2018reinforcement}. Instead, we formulate the RL problem as a partially observable Markov decision process (POMDP), where the policy acts on observations (or observation histories $o_{\le t}$), $\pi_\theta(\mathbf{a}_t \mid o_{\le t})$.
 
 % TODO theory missing:
 \begin{itemize}
@@ -35,22 +46,10 @@ In practice, the state $\mathbf{s}_t$ is not always fully observable to the poli
 \end{itemize}
 
 \paragraph{Model-free and model-based RL}
-Algorithms used to train such an agent are commonly divided into two paradigms: model-based and model-free RL. As described in \textcite[Sec.~1.4]{sutton2018reinforcement}, model-based methods use a model and planning, in contrast to model-free methods, which learn only from trial and error and are regarded as simpler. According to \textcite{moerland2023mbrl}, the two mainly differ in whether they have \textit{reversible} access to the MDP dynamics, typically referred to as the \textit{model}. An agent following a model-based approach can plan repeatedly from the same state by querying the model at any state--action pair in any order. Model-free approaches, in contrast, have irreversible access to the dynamics: the agent must move forward from the next state given by the MDP after an action has been applied.
-
-A commonality between model-based and model-free RL is that a so-called \textit{global solution} is stored for the complete state space. This is a property of \textit{learning} an optimal solution to the MDP, and distinguishes both from planning-based methods, which rely on a \textit{local solution} \parencite{moerland2023mbrl}.
-
-Model-based approaches with learned models are generally outperformed by model-free approaches in asymptotic performance. This is attributed to errors in the learned model, as model-based methods with a known model reach performance similar to model-free methods \parencite{moerland2023mbrl}. Even though model-based methods are gaining attention, model-free methods are still dominant, and are further divided into on-policy and off-policy methods \parencite{sutton2018reinforcement}.
-
-% TODO theory missing:
-\begin{itemize}
-  \item One or two sentences defining on-policy vs.\ off-policy (which data the update may use).
-  \item Optional: a model-based example such as TD-MPC, or move it to Related Work.
-\end{itemize}
-
-In continuous control, the agent's policy is commonly parametrised as a feed-forward neural network, typically a single multi-layer perceptron (MLP), and is iteratively improved with data generated by applying the same policy to the system \parencite{moerland2023mbrl}.
+RL algorithms are commonly divided into \textit{model-based} methods, which use an explicit or learned model of the environment dynamics to plan ahead, and \textit{model-free} methods, which learn a policy or value function directly from interaction without a dynamics model \parencite[Sec.~1.4]{sutton2018reinforcement}. Model-free methods remain dominant in continuous control and are further split into \textit{on-policy} methods, which update the policy using fresh data collected by the current policy, and \textit{off-policy} methods, which reuse past experience from a replay buffer \parencite{sutton2018reinforcement}. Among model-free on-policy algorithms, Proximal Policy Optimization (PPO) \parencite{schulman2017ppo} is widely used in RL for continuous control due to its stability and ease of large-scale parallelisation.
 
 \paragraph{Policy gradient methods}
-In most control applications, RL is done with policy gradient (PG) methods. Many common RL algorithms first learn a state--action value function and then select the action with the highest value. Policy gradient methods instead learn the policy directly as a parametrised function $\pi_\theta(\mathbf{a}_t \mid \mathbf{s}_t)$, where $\theta$ are the parameters, and update $\theta$ by gradient ascent on the expected return. This is a natural approach for control problems: with continuous actions there are infinitely many state--action pairs to estimate the value for, so selecting the best action from a value function becomes intractable \parencite{weng2018bandit}.
+Originally, RL was cast as a tabular problem with discrete states and actions, where value functions could be stored in lookup tables \parencite{sutton2018reinforcement}. Handling high-dimensional and continuous state spaces motivated continuous function approximation with neural networks, notably Deep Q-Learning (DQN) \parencite{mnih2015human}, which approximates the action-value function with a deep neural network. However, selecting the maximising action from a value function becomes intractable in continuous action spaces \parencite{weng2018bandit}. Policy gradient (PG) methods address this by learning the policy directly as a parametrised function $\pi_\theta(\mathbf{a}_t \mid \mathbf{s}_t)$ and iteratively optimising a surrogate objective to update the policy parameters $\theta$ by gradient ascent on the expected return. In its basic form, the REINFORCE estimator updates $\theta$ along $\mathbb{E}[\nabla_\theta \log \pi_\theta(\mathbf{a}_t \mid \mathbf{s}_t)\,\hat{A}_t]$, where replacing raw returns with an advantage estimate $\hat{A}_t$ reduces gradient variance. When generating samples online, the most successful algorithm in this domain is PPO \parencite{schulman2017ppo}, which builds upon Schulman's work on Trust Region Policy Optimization (TRPO) and generalized advantage estimation (GAE).
 
 % TODO theory missing:
 \begin{itemize}
@@ -62,7 +61,14 @@ In most control applications, RL is done with policy gradient (PG) methods. Many
 \end{itemize}
 
 \paragraph{Actor-critic methods}
-The two most common baseline methods for continuous control are both actor-critic algorithms, one from each category: Proximal Policy Optimization (PPO) \parencite{schulman2017ppo} is on-policy and Soft Actor-Critic (SAC) \parencite{haarnoja2018soft} is off-policy.
+The two most common baseline methods for continuous control are both actor-critic algorithms, one from each category: Proximal Policy Optimization (PPO) \parencite{schulman2017ppo} is on-policy and Soft Actor-Critic (SAC) \parencite{haarnoja2018soft} is off-policy. Figure~\ref{fig:actor-critic} illustrates the typical actor-critic structure and highlights which components run at both training and test time versus during training only.
+
+\begin{figure}[htbp]
+    \centering
+    \input{figures/actor_critic.tex}
+    \caption{Typical actor-critic architecture. The actor interacts with the environment during both training and test time (shaded), whereas the critic and parameter update loop (dashed) are used only during training and discarded at deployment.}
+    \label{fig:actor-critic}
+\end{figure}
 
 % TODO theory missing:
 \begin{itemize}
@@ -119,8 +125,12 @@ Here $V_t = V(\mathbf{x}_t;\mathbf{w}_V)$, $V^{\mathrm{clip}}_t = V_{t,\mathrm{o
         (cite the GAE paper, Schulman et al.\ 2016; not yet in \texttt{references.bib}).
 \end{itemize}
 
+\paragraph{Asymmetric Actor-Critic and APPO}
+\label{sec:appo-theory}
+In a POMDP, the policy must act only on the onboard observation history $o_{\le t}$ available at deployment, which makes estimating the state value $V^\pi(\mathbf{s}_t)$ from observations alone noisy and slow to converge. Asymmetric actor-critic methods \parencite{pinto2018asymmetric} exploit the fact that the critic is only needed during training in simulation and is discarded at test time. The actor remains conditioned solely on the deployable observation (or its recurrent hidden state $\mathbf{h}_t$), $\pi_\theta(\mathbf{a}_t \mid o_{\le t})$, whereas the critic receives privileged state information $\mathbf{s}^{\mathrm{priv}}_t$ from the simulator, $V(\mathbf{s}^{\mathrm{priv}}_t; \mathbf{w}_V)$. Applied to PPO, this yields Asymmetric PPO (APPO): the clipped surrogate objective in Equation~\eqref{eq:ppo-clip} is unchanged, while the value loss in Equation~\eqref{eq:ppo-value} and the GAE advantage estimates in Equations~\eqref{eq:ppo-td}--\eqref{eq:ppo-gae} are computed using the privileged critic $V_t = V(\mathbf{s}^{\mathrm{priv}}_t; \mathbf{w}_V)$. Providing exact, noise-free state and obstacle geometry to the critic reduces variance in $\hat{A}_t$ and accelerates policy learning without leaking unavailable information into the deployed actor.
+
 \subsubsection{Reinforcement learning algorithm}
-MarineGym comes with an implementation of Proximal Policy Optimization (PPO) out of the box \parencite{chu2025marinegym}. The implementation is identical to the PPO in OmniDrones on which MarineGym was buildt \parencite{xu2024omnidrones}.
+MarineGym comes with an implementation of Proximal Policy Optimization (PPO) out of the box \parencite{chu2025marinegym}. The implementation is identical to the PPO in OmniDrones on which MarineGym was built \parencite{xu2024omnidrones}. The Asymmetric PPO (APPO) algorithm used in this project is a custom implementation extending this baseline to support privileged critic inputs and recurrent policies.
 
 
 \subsection{Recurrent policies}
@@ -140,17 +150,9 @@ RNNs is a variation of a Neural Network which allows it to predict future outcom
 
 A downside of RNNs, is that it struggles to produce good predictions when the gap between current observations and previously seen information grows too large. Vanilla RNNs also suffer vanishing and exploding gradients i.e gradients becoming very small of extremely large during training, which makes long-term dependencies challenging to learn and can lead to optimization related issues.
 
-These problems are famously addressed by \textcite{hochreiter1997long}, with their introduction of Long Short Term Memory networks (LSTMs), which were later refined by the work of others \parencite{olah2015lstm}. LTSMs manage a way to control what information is added or removed from a network, by introducing the idea of a cell state $\mathbf{c}_t$ where information is only modifed by linear interactions and a gate operation deciding how much information from one source can be combined with information from another. Specifically the gate operation controls this by passing one source of information through a sigmoid layer $\sigma$ and then pointwise multiplying it with the other source of information.
+These problems are famously addressed by \textcite{hochreiter1997long}, with their introduction of Long Short-Term Memory networks (LSTMs), which were later refined by the work of others \parencite{olah2015lstm}. LSTMs control what information is added to or removed from a network by introducing a cell state $\mathbf{c}_t$ where information is modified by linear interactions, together with gating operations that pass one source of information through a sigmoid layer $\sigma$ and point-wise multiply it with another.
 
-\begin{figure}[htbp]
-    \centering
-    \input{figures/rnn/lstm-cell.tex}
-    \caption{An LSTM cell \parencite{hochreiter1997long}. Boxes are learned layers, circles are point-wise operations. The forget gate $\mathbf{f}_t$, input gate $\mathbf{i}_t$ and output gate $\mathbf{o}_t$ control what is removed from, written to and read from the cell state $\mathbf{c}_t$; $\tilde{\mathbf{c}}_t$ is the candidate update. After \textcite{olah2015lstm}.}
-    \label{fig:lstm}
-\end{figure}
-
-
-Another popular variation of the LSTM is a "Gated Recurrent Unit" (GRU) introduced by \textcite{cho2014learning}. It combines the forget and input gate into a single "update gate". It merges the cell state and hidden state, in addition to some other changes resulting in a simpler model than the standard LSTM \parencite{olah2015lstm} (Figure~\ref{fig:gru}).
+Another popular variation of the LSTM is the Gated Recurrent Unit (GRU) introduced by \textcite{cho2014learning}. It combines the forget and input gates into a single update gate and merges the cell state and hidden state, resulting in a simpler model than the standard LSTM \parencite{olah2015lstm} (Figure~\ref{fig:gru}).
 
 \begin{figure}[H]
     \centering
@@ -159,79 +161,19 @@ Another popular variation of the LSTM is a "Gated Recurrent Unit" (GRU) introduc
     \label{fig:gru}
 \end{figure}
 
-\subsection{Convolutional neural networks}
-% Moved from Related Work (End-to-end encoders)
-Convolutional Neural Networks were introduced by \textcite{lecun1998gradient}, and are widely adopted in the field of computer vision for their specific ability to encode variability in 2D shapes. A convolutional encoder is illustrated in Figure~\ref{fig:cnn}.
-
-% TODO theory missing:
-\begin{itemize}
-  \item Convolution layer: a small kernel slid over the image, with weights shared
-        across positions (translation equivariance, few parameters).
-  \item Stride / pooling to reduce resolution, nonlinearity, and a final flatten +
-        linear layer giving a feature vector.
-  \item Transposed convolutions in the decoder (link to the VAE below).
-\end{itemize}
-
-\begin{figure}[htbp]
-    \centering
-    \input{figures/cnn.tex}
-    \caption{Illustration of a convolutional encoder. A small kernel (blue square) is slid over the depth image $D_t$ and shares its weights across positions. Strided convolutions halve the resolution while the number of channels $C_i$ (stacked maps) grows. The last feature map is flattened and mapped to a feature vector $\mathbf{z}$ by a linear layer. Sizes are illustrative.}
-    \label{fig:cnn}
-\end{figure}
-
 \subsection{Autoencoders and VAEs}
-% Moved from Related Work (Encoders trained on reconstruction)
-Another common way to compress data is with so called Auto Encoders (AE), which produce a compressed latent representation of the original input data \parencite{hinton2006reducing}. AEs work by defining two neural networks, one called an encoder and a decoder. The Encoder is constructed in a way so that the input dimensions are of the input data, while the output dimension is set to the desired compression dimension. The compressed representation is called a latent representation, and commonly denoted $z$. The decoder is on the other hand designed oppositely, so that the input dimension is matching the latent and the output dimension map back into the original input data. This is commonly visualized as a bottleneck as in Figure~\ref{fig:vae}. The Encoder and Decoder is jointly trained on a dataset passed through both networks sequentially, and are penalized with a loss that penalizes the difference between the input data and the reconstructed data. The latent representation, the encoder maps to will then retain most of the information in the original data while the dimensions are reduced. For images, convolutional encoders and decoders preserve spatial structure and shares their weights across images improving spatial understanding \parencite{masci2011stacked}. Variational Auto Encoders (VAEs) are a common extention of AE, and are designed to keep latent representations resembling a normal distribution \parencite{kingma2014auto}.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=1.0\linewidth]{figures/vae.pdf}
-    \caption{Canonical Variational Auto Encoder (VAE)}
-    \label{fig:vae}
-\end{figure}
-
-% Standard beta-VAE objective; expand in the TODO list below
-The VAE is trained by minimising the negative evidence lower bound, with the KL term weighted by $\beta$ \parencite{kingma2014auto},
-\begin{equation}
-  \mathcal{L}^{\mathrm{VAE}} = \mathbb{E}_{q(\mathbf{z}\mid D_t)}\bigl[\lVert D_t - \hat D_t \rVert_2^2\bigr]
-  + \beta\, D_{\mathrm{KL}}\bigl(q(\mathbf{z}\mid D_t)\,\Vert\,\mathcal{N}(\mathbf{0},\mathbf{I})\bigr),
-  \label{eq:vae-loss}
-\end{equation}
-where $\hat D_t$ is the image reconstructed by the decoder.
-
-% TODO theory missing:
-\begin{itemize}
-  \item Probabilistic encoder $q(\mathbf{z}\mid D_t;\mathbf{w}_{\mathrm{enc}})$ outputting
-        $\boldsymbol{\mu}^{\mathrm{VAE}}_t$, $\boldsymbol{\sigma}^{\mathrm{VAE}}_t$, and the
-        reparameterisation trick $\mathbf{z} = \boldsymbol{\mu} + \boldsymbol{\sigma}\odot\boldsymbol{\epsilon}$
-        (pick a noise symbol not in the registry; $\epsilon$ is the PPO clip range).
-  \item The evidence lower bound (ELBO): reconstruction term + $D_{\mathrm{KL}}$ to
-        $\mathcal{N}(\mathbf{0},\mathbf{I})$ \parencite{kingma2014auto}.
-  \item $\beta$-weighting of the KL term and its effect on a smoother, more
-        disentangled latent space.
-  \item Why only the encoder is kept at policy time.
-\end{itemize}
 
 \subsection{Collision images}
-% Moved from Related Work (Task-driven compression)
-% REVIEW NOTE (2026-11-25), kept as a comment until the implementation is settled.
-% Compared with Kulkarni & Alexis (2023, Sec. 3.2) and uuv-rl-env encoder/docs/collision_image.md:
-%  - Wrong: the result is not "projected along the central axis of the camera"; it is the
-%    free distance along EACH PIXEL'S OWN RAY (a range per pixel).
-%  - Unclear: edge pixels are sampled and back-projected to 3D points, and a robot-sized
-%    cube/box is placed on each point and ray cast (D_M).
-%  - Unclear: ALL pixels are moved closer by the robot size (D_offset), and the collision
-%    image is the pixel-wise minimum D_col = min(D_M, D_offset).
-%  - Outdated: the current encoder run (dce_D001_box) uses a box (half width 0.30 m, half
-%    height 0.15 m, 0.10 m ahead / 0.45 m behind the camera), not a cube.
-%  The Method (Sec. sec:depth-encoder, "Collision image") has the current definition.
-These images are generated by first detecting edges along the original image of which some of the edges are selected randomly to be used for meshes. The meshes in combination with a pinhole camera model used to render virtual meshes for the edge pixels of the image and internal image pixels are simply offset by the robot size. The images are ultimately combined into an new image which represents the collision free distance projected along the central axis of the camera, representing the traversable distance by a robot of a specific size along the rays corresponding to each pixel in the image \parencite{kulkarni2023task}. COME BACK TO THIS, its not right.
+
+\subsection{Mapless navigation}
+\label{sec:mapless-navigation}
+% TODO: write section on mapless navigation.
 
 \subsection{Underwater vehicle model}
 \paragraph{Types of UUVs}
 
 \paragraph{Sensor suite}
-Sensors used for navigation in underwater environments have limited visibility and are limited to the use of acoustic based sensors as electromagnetic waves attenuate in water making satilite systems (GNNS) like GPS of little use once submerged \parencite{bogue2015underwater, haugalokken2024lowcost}. Notably visibility gets worse with depth, and debris in the water will also decrease camera visibility \parencite{evjemo2025aquaculture}. Sensors used for localization used in UUVs are therefore sensors such as ultra-short baseline (USBL), Dobbler Velocity Logger (DVL) and sonar \parencite{evjemo2025aquaculture}. USBL works by calculating the reception time of the acoustic signal transmissions sent by the transponder a received by the transceivers \parencite{evjemo2025aquaculture}. A DVL sends acoustic beams at a surface and measures the Dobbler shift on the returned beams, and the velocity relative to the object reflecting the beams is derived \parencite{evjemo2025aquaculture}. Mechanical scanning (Imaging) sonars, use a single narrow beam rotated by a stepper motor to build up a 2D acoustic image of the surroundings. These require time to generate a good image, as increasing the step angle of the motor gives faster scans but crude results. Mechanical sensors may also produce smeared images if the vehicle moves between scans. The Multi-beam forward-looking sonar (FLS) improves this, as it returns an instant image in 2D by forming many beams at once and is therefore particularly useful when it comes to collision avoidance \parencite{bogue2015underwater}. Notably 3D 
+Sensors used for navigation in underwater environments have limited visibility and are limited to the use of acoustic based sensors as electromagnetic waves attenuate in water making satilite systems (GNNS) like GPS of little use once submerged \parencite{bogue2015underwater, haugalokken2024lowcost}. Notably visibility gets worse with depth, and debris in the water will also decrease camera visibility \parencite{evjemo2025aquaculture}. Sensors used for localization used in UUVs are therefore sensors such as ultra-short baseline (USBL), Dobbler Velocity Logger (DVL) and sonar \parencite{evjemo2025aquaculture}. USBL works by calculating the reception time of the acoustic signal transmissions sent by the transponder a received by the transceivers \parencite{evjemo2025aquaculture}. A DVL sends acoustic beams at a surface and measures the Dobbler shift on the returned beams, and the velocity relative to the object reflecting the beams is derived \parencite{evjemo2025aquaculture}. Mechanical scanning (Imaging) sonars, use a single narrow beam rotated by a stepper motor to build up a 2D acoustic image of the surroundings. These require time to generate a good image, as increasing the step angle of the motor gives faster scans but crude results. Mechanical sensors may also produce smeared images if the vehicle moves between scans. The Multi-beam forward-looking sonar (FLS) improves this, as it returns an instant image in 2D by forming many beams at once and is therefore particularly useful when it comes to collision avoidance \parencite{bogue2015underwater}.
 
 Vision based sensors like stereo- and mono camera solutions are also used on a UUV. The mono-camera is often well suited for low-light and used for inspection, while a stereo camera can be used for detection and relative localization of multiple objects, in addition to point cloud representations of the environment. However, cameras are heavy effected by the water quality, illumination and scattering/absorption effects \parencite{haugalokken2024lowcost}. The collected data may be applied to simultaneous localization and mapping (SLAM) and scene reconstruction and decision support for UUV operators \parencite{haugalokken2024lowcost}. Furthermore, internal states are measured using a inertial measurement unit (IMU) and vessel depth is usually inferred from a pressure sensor \parencite{evjemo2025aquaculture}.
 
@@ -245,10 +187,10 @@ Capturing spatial information in 3D is a particular challenge for underwater rob
 \label{sec:marinegym}
 MarineGym \parencite{chu2025marinegym} is a GPU-accelerated framework for training control policies with RL for underwater robotics. MarineGym provides GPU native hydrodynamics, accounts for environmental disturbances, a toolkit for Domain Randomization (DR) and supports multiple UUV- and actutor models. Allowing for large-scale paralellizartion of simulations, outperforming alternative simualtors such as HoloOcean, DAVE ans Stonefish which relies on CPU-based multiprocessing. MarineGym is built on NVIDIA Isaac Sim, a robotics simulator that combines the PhysX physics engine, RTX rendering and sensor simulation. In GPU mode, PhysX runs as CUDA kernels, so the rigid-body calculations are spread across the GPU's many cores. MarineGym accesses the simulation through Isaac Sim's tensor application programming interface (API), which lets PhysX and PyTorch share the same GPU memory. Because Isaac Sim has no native support for hydrodynamic forces, MarineGym adds a custom plugin, written as PyTorch tensor operations, that computes the hydrodynamic terms of Fossen's equations of motion and applies them to each vehicle at every simulation step. Physics, hydrodynamics and policy inference therefore all run on the GPU, and simulation data never has to be copied to the CPU between steps. Sonar-and camera emulation (RGB, Depth and Segmentation) are not explicitly added features added by MarineGym. However, camera emulation is available in Isaac Sim and is a trivial extension to MarineGym. Sonar emulation is also not supported by MarineGym, and is usually implemented manually as raycast (Source).
 
-\paragraph{BlueROV2 Heavy in MarineGym}
-The notation for the vehicle quantities is adopted from MarineGym, which uses the commonly used model of \textcite{fossen2021handbook}. The pose of the vehicle in an Earth-fixed north-east-down frame $\{n\}$ is $\boldsymbol{\eta} = [x, y, z, \phi, \theta, \psi]^\top$, with roll $\phi$, pitch $\theta$ and yaw $\psi$, and its velocities in the body frame $\{b\}$ ($x_b$ forward, $y_b$ to starboard, $z_b$ down) are $\boldsymbol{\nu} = [u, v, w, p, q, r]^\top$, with surge, sway and heave $u, v, w$ and the roll, pitch and yaw rates $p, q, r$. The thrusters produce the generalised forces and moments $\boldsymbol{\tau}$. The full model is given in Appendix~\ref{app:vehicle-model}.
+\paragraph{BlueROV2 in MarineGym}
+MarineGym uses the notation of \textcite{fossen2021handbook}. The pose of the vehicle in an Earth-fixed north-east-down (NED) frame $\{n\}$ is $\boldsymbol{\eta} = [x^n, y^n, z^n, \phi, \theta, \psi]^\top$, consisting of the inertial position coordinates and the Euler angles roll $\phi$, pitch $\theta$ and yaw $\psi$. Its velocities in the body frame $\{b\}$ ($x^b$ forward, $y^b$ to starboard, $z^b$ down) are $\boldsymbol{\nu} = [u, v, w, p, q, r]^\top$, with surge, sway and heave $u, v, w$ and the roll, pitch and yaw rates $p, q, r$. The thrusters produce the generalised forces and moments $\boldsymbol{\tau}$. The full model is given in Appendix~\ref{app:vehicle-model}.
 
-The vehicle dynamics in MarineGym are handled by decomposing the dynamics into a rigid-body term handled by PhysX, the physics engine bundled with IsaacSim and a hydrodynamic term determined by Fossen's equation of motion \parencite{chu2025marinegym, fossen2021handbook}.  The torque from the hydrodynamic forces is applied to the centroid of each submerged link every time the model propagated to the next state. This does not include forces and torques introduced by the actuators.
+The vehicle dynamics in MarineGym are handled by decomposing the dynamics into a rigid-body term handled by PhysX, the physics engine bundled with Isaac Sim, and a hydrodynamic term determined by Fossen's equation of motion \parencite{chu2025marinegym, fossen2021handbook}. The forces and torques from the hydrodynamic model are applied to the centroid of each submerged link at every simulation step, separate from the forces and torques introduced by the actuators.
 
 
 \begin{beqn}
@@ -257,34 +199,42 @@ The vehicle dynamics in MarineGym are handled by decomposing the dynamics into a
 \end{beqn}
 Here $\mathbf{M}_{RB}$ and $\mathbf{C}_{RB}(\boldsymbol{\nu})$ are the rigid-body inertia and Coriolis matrices, $\mathbf{M}_A$ and $\mathbf{C}_A(\boldsymbol{\nu})$ the added-mass terms, $\mathbf{D}(\boldsymbol{\nu})$ the linear and quadratic damping, and $\mathbf{g}_{RB}(\boldsymbol{\eta})$ and $\mathbf{g}_A(\boldsymbol{\eta})$ the restoring forces from gravity and buoyancy.
 
-In MarineGym the actuator model is split into a rotor dynamics model simulating the time dependent response of the rotor system, and a thrust generation model simulating which maps actuator states to the forces and torques. The thrust generation model for propellers is represented as a quadratic function with a dead zone. In this zone the thrust is set to be proportional to the deviation of rotational speed within predefined thresholds to account for nonlinear efficency variations? Each actuator generates their own force based on the input command and the actuator model, before they are individually applied to the corresponding actuator frame. All actuator configurations are fully configurable in MarineGym, however a built-in configuration of the T200 thruster from Blue  Robotics which is used in the BlueROV2 Heavy.
+In MarineGym the actuator model is split into a rotor dynamics model simulating the time-dependent response of the rotor system, and a thrust generation model mapping actuator states to forces and torques. The thrust generation model for propellers is represented as a quadratic function with a dead zone. Each actuator generates its own force based on the input command and the actuator model, before being individually applied to the corresponding actuator frame. Actuator configurations are configurable in MarineGym, which includes a built-in model of the Blue Robotics T200 thruster used on the BlueROV2.
 
 \paragraph{FLS model}
 \label{sec:fls-model}
-The FLS can be be modelled with simplified ray cast model with sparse beams, neglecting the intensities returned by a real multi beam sonar.   
-
-
-
+A multibeam forward-looking sonar (FLS) can be approximated by an analytic ray-casting model that captures its beam geometry and lack of elevation resolution while neglecting acoustic return intensities. The horizontal field of view $\alpha$ is discretised into $N_r$ beams with spacing $\Delta\alpha = \alpha / N_r$ on an endpoint-exclusive grid centred at bearings $\alpha_j = (j - N_r/2)\,\Delta\alpha$ for $j \in \{0, \dots, N_r - 1\}$ in the body frame $\{b\}$ (Figure~\ref{fig:fls-beams}). Because a real FLS illuminates a finite vertical aperture $\alpha_{\mathrm{elev}}$ and horizontal beam width without resolving elevation, each beam $j$ is modelled as a grid of $N_{\mathrm{sub}} = N_{\mathrm{el}} \times N_{\mathrm{az}}$ sub-rays spanning $[-\alpha_{\mathrm{elev}}/2,\, +\alpha_{\mathrm{elev}}/2]$ in elevation and $[\alpha_j - \Delta\alpha/2,\, \alpha_j + \Delta\alpha/2]$ in azimuth.
 
 \begin{figure}[H]\centering
   \includegraphics[width=0.7\linewidth]{figures/fls_beam_geometry.pdf}
-  \caption{Beam geometry of the forward-looking sonar in $\{b\}$, $N = 16$, $\alpha = 180^\circ$.}
+  \caption{Illustrative planar beam geometry of a forward-looking sonar in $\{b\}$ (shown for $16$ beams over $180^\circ$). In the 3D FLS model, each beam additionally spans a vertical elevation aperture and returns the nearest hit across its sub-rays.}
   \label{fig:fls-beams}
 \end{figure}
 
-\begin{beqn}
-\begin{aligned}
-\beta_j = -\frac{\alpha}{2} + (j-1)\frac{\alpha}{N-1}, \qquad j = 1, \dots, N,
-\end{aligned}
-\end{beqn}
-spread uniformly over the field of view $\alpha = 180^\circ$ in the body $x_b y_b$-plane. Each beam has the direction $\mathbf{d}^b_j = [\cos\beta_j,\, \sin\beta_j,\, 0]^\top$ in $\{b\}$, which is rotated into the NED frame by the vehicle's attitude, $\mathbf{d}^n_j = \mathbf{R}^n_b(\boldsymbol{\Theta})\,\mathbf{d}^b_j$. The measured range of beam $j$ is the distance to the first intersection of the ray with the set of obstacle surfaces $\mathcal{O}$:
-\begin{beqn}
-\begin{aligned}
-d_j &= \min \left\{ s > 0 \;:\; \mathbf{p}^n + s\,\mathbf{d}^n_j \in \mathcal{O} \right\}, \\
-r_j &=
-\begin{cases}
-d_j, & r_{\min} \le d_j \le r_{\max}, \\
-r_{\max}, & \text{otherwise},
-\end{cases}
-\end{aligned}
-\end{beqn}
+Each sub-ray $(j,k)$ has a unit direction vector $\mathbf{d}^b_{j,k} = [\cos\varepsilon_{k}\cos\tilde{\alpha}_{j,k},\; \cos\varepsilon_{k}\sin\tilde{\alpha}_{j,k},\; \sin\varepsilon_{k}]^\top$ in $\{b\}$ (with azimuth $\tilde{\alpha}_{j,k}$ and elevation $\varepsilon_k$), which is rotated into the inertial frame by the vehicle's attitude, $\mathbf{d}^n_{j,k} = \mathbf{R}^n_b(\boldsymbol{\Theta})\,\mathbf{d}^b_{j,k}$. For each sub-ray, the first intersection distance with the obstacle set $\mathcal{B}$ is
+\begin{balign}
+d_{j,k} &= \min \left\{ s > 0 \;:\; \mathbf{p}^n + s\,\mathbf{d}^n_{j,k} \in \mathcal{B} \right\}, \label{eq:sonar-subray}\\
+r_j &= \min\!\left(\{r_{\max}\} \cup \{ d_{j,k} \;:\; r_{\min} \le d_{j,k} \le r_{\max} \}\right), \label{eq:sonar-beam}
+\end{balign}
+where sub-ray hits nearer than $r_{\min}$ or farther than $r_{\max}$ are discarded and a beam with no valid hit reads $r_{\max}$. Taking the minimum over $k$ collapses all elevations within the vertical aperture onto a single range per bearing, reproducing the elevation ambiguity of a 2D multibeam FLS. In our GPU-accelerated NVIDIA Warp implementation (Algorithm~\ref{alg:fls-warp}), one thread per environment and sub-ray analytically tests intersections against all geometric primitives (boxes, cylinders, spheres, capsules, walls and seabed) directly in GPU memory without rebuilding meshes or bounding-volume hierarchies. The exact beam count, aperture and sub-ray discretisation used in this work are given in Section~\ref{sec:sonar-emulation}.
+
+\begin{algorithm}[htbp]
+\caption{Analytic GPU multi-sub-ray FLS ray casting (NVIDIA Warp).}
+\label{alg:fls-warp}
+\begin{algorithmic}[1]
+\Require Vehicle poses $(\mathbf{p}^n_e, \mathbf{R}^n_{b,e})$ and obstacle primitives $\mathcal{B}_e$ for $e \in \{1,\dots,E\}$; precomputed body-frame sub-ray unit directions $\{\mathbf{d}^b_{j,k}\}$ for $j \in \{0,\dots,N_r-1\}$, $k \in \{1,\dots,N_{\mathrm{sub}}\}$; range limits $[r_{\min}, r_{\max}]$.
+\For{each $(e, j, k)$ in parallel on GPU}
+    \State $\mathbf{d}^n_{e,j,k} \leftarrow \mathbf{R}^n_{b,e}\,\mathbf{d}^b_{j,k}$
+    \State $d_{e,j,k} \leftarrow \infty$
+    \For{each primitive $m \in \mathcal{B}_e$}
+        \State $s \leftarrow \mathrm{AnalyticFirstHit}(\mathbf{p}^n_e, \mathbf{d}^n_{e,j,k}, m)$
+        \If{$s < d_{e,j,k}$} $d_{e,j,k} \leftarrow s$ \EndIf
+    \EndFor
+    \If{$d_{e,j,k} < r_{\min}$ \textbf{or} $d_{e,j,k} > r_{\max}$} $d_{e,j,k} \leftarrow r_{\max}$ \EndIf
+\EndFor
+\For{each $(e, j)$ in parallel on GPU}
+    \State $r_{e,j} \leftarrow \min_{k \in \{1,\dots,N_{\mathrm{sub}}\}} d_{e,j,k}$ \Comment{Collapse elevation aperture to nearest return}
+\EndFor
+\State \Return $\mathbf{r}_e = [r_{e,0}, \dots, r_{e,N_r-1}]^\top$ for all $e$
+\end{algorithmic}
+\end{algorithm}

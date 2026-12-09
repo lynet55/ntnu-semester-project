@@ -141,7 +141,7 @@ Fossen symbols are **reserved**. ML symbols have been renamed so they don't coll
 | $\mathbf{p}^n_{\mathrm{goal}}$ | goal position | $\mathbb{R}^3$ | $g$ (collides with $\mathbf{g}(\boldsymbol\eta)$ and gravity $g$) |
 | $\mathcal{B}=\{\mathcal{B}_k\}_{k=1}^{N_{\mathcal{B}}}$ | obstacle set | $\mathcal{B}_k\subset\mathbb{R}^3$ | $K$ (collides with roll moment $K$) |
 | $D_t$ | depth image, range per pixel divided by the \SI{10}{\metre} max range | $[0,1]^{H\times W}$, $H{\times}W = 72{\times}128$ | — (kept to match DeFM) |
-| $r_{\mathrm{robot}}$ | half-edge of the robot cube in the collision image | \SI{0.3}{\metre} | — |
+| $r_{\mathrm{robot}}$ | half-edge of the robot cube in the collision image (cube edge \SI{0.4}{\metre}, `EDGE` in uuv-rl-env `encoder/collision_image_ag.py`; the older D001 collision images used other robot shapes) | \SI{0.2}{\metre} | — |
 | $R^{\mathrm{img}}_t$ | raw range image | $\mathbb{R}_{\ge0}^{72\times128}$ | — |
 | $\tilde{\mathbf{r}}_t$, $\mathbf{r}_t$ | noisy / clean sonar ranges | $[0,r_{\max}]^{N_r}$, $N_r=64$ | $\mathbf{s}_t$ (collides with state) |
 | $\alpha_i$ | bearing of sonar ray $i$ | $[0,2\pi)$ | $\beta_i$ / $\psi_i$ (KL weight / yaw) |
@@ -151,7 +151,11 @@ Fossen symbols are **reserved**. ML symbols have been renamed so they don't coll
 | $\xi^{\mathrm{sonar}}_t$ | sonar features: 16 sector minima, front minimum, front TTC risk | $\mathbb{R}^{18}$ | — (Deowan's $\xi^{\mathrm{sonar}}_t$) |
 | $d_{s,t},\ d_{f,t}$ | sonar sector minimum, front minimum ($\pm30^\circ$) | $[0,r_{\max}]$ | — |
 | $c^{\mathrm{TTC}}_t$ | front TTC risk, $\operatorname{clip}(1-d_{f,t}/(t_{\mathrm{ttc}}\max(u_t,u_{\min})),0,1)$ | $[0,1]$ | — (Deowan uses TTC features without a formula) |
-| $\xi^{\mathrm{depth}}_t=\boldsymbol{\mu}^{\mathrm{VAE}}_t$ | depth features (VAE latent mean); takes the place of Deowan's $\xi^{\mathrm{wm}}_t$ | $\mathbb{R}^{64}$ | — |
+| $\xi^{\mathrm{depth}}_t$ | depth features: the 8 top-KL dims $\mathcal{K}$ of the VAE latent mean, standardised by $\bar{\boldsymbol{\mu}}_{\mathcal{K}}$, $\boldsymbol{\sigma}^{\mu}_{\mathcal{K}}$ and clipped to $\pm5$; takes the place of Deowan's $\xi^{\mathrm{wm}}_t$ | $\mathbb{R}^{8}$ | — |
+| $\mathcal{K}$, $\bar{\boldsymbol{\mu}}_{\mathcal{K}}$, $\boldsymbol{\sigma}^{\mu}_{\mathcal{K}}$ | kept latent dims, their test-set mean and std. | $|\mathcal{K}|=8$, $\mathbb{R}^8$ | $\mathbf{s}$ (state) |
+| $\xi^{\mathrm{bounds}}_t$ | bounds features: per face of the allowed region, inward normal in $\{b\}$ times $\operatorname{clip}(1-d^{\mathrm{bnd}}_{k,t}/\SI{3}{\metre},0,1)$ | $\mathbb{R}^{18}$ | — |
+| $r_{\mathrm{cam}},\ r_{\mathrm{sonar}}$ | distance from the origin of $\{b\}$ to the camera / the sonar origin (\SI{0.25}{\metre} / 0) | $\mathbb{R}_{\ge0}$ | — (word subscript, as $r_{\max}$, $r_{\mathrm{robot}}$; plain $r$ stays the yaw rate) |
+| $d^{\mathrm{bnd}}_{k,t}$ | distance to face $k$ of the allowed region | $\mathbb{R}$ | — (word superscript, as $d^{\mathrm{obs}}_t$) |
 | $\Delta\mathbf{p}^b_{\mathrm{goal},t}$ | goal relative to the vehicle, body frame | $\mathbb{R}^3$ | Deowan's lookahead $\Delta\mathbf{p}^{\mathrm{lh}}_t$ (no planner here) |
 | $e^\psi_t$ | yaw error towards the goal | $\mathbb{S}$ | — (Deowan) |
 | $\boldsymbol{\nu}^{*}_t,\ \mathbf{S}$ | velocity reference $[u^*_t,v^*_t,w^*_t,r^*_t]^\top=\mathbf{S}\mathbf{a}_t$, action scaling | $\mathbb{R}^4$, $\mathbb{R}^{4\times4}$ | — |
@@ -163,9 +167,11 @@ Fossen symbols are **reserved**. ML symbols have been renamed so they don't coll
 | $q(\mathbf{z}\mid D_t;\mathbf{w}_{\mathrm{enc}})$ | VAE encoder | — | $q_\phi$ ($\phi$ = roll) |
 | $\mathrm{Dec}(\mathbf{z};\mathbf{w}_{\mathrm{dec}})$ | VAE decoder | — | $p_\vartheta$ ($p$ = roll rate) |
 | $D^{\mathrm{col}}_t,\ \hat D^{\mathrm{col}}_t$ | collision image / reconstruction | $\mathbb{R}^{H\times W}$ | $C_t$ (Coriolis $\mathbf{C}$) |
+| $D^{\mathrm{cube}}_t$ | range along each pixel ray to the robot cubes placed on sampled depth edges (collision-image step) | $\mathbb{R}_{\ge0}^{H\times W}$ | DCE's $D_M$ (word superscript, as $D^{\mathrm{col}}_t$) |
+| $D^{\mathrm{off}}_t$ | depth image with every pixel moved $r_{\mathrm{robot}}$ closer in depth along the optical axis; $D^{\mathrm{col}}_t = \min(D^{\mathrm{cube}}_t, D^{\mathrm{off}}_t)$ pixel-wise | $\mathbb{R}_{\ge0}^{H\times W}$ | DCE's $D_{\mathrm{offset}}$ |
 | $\Omega_t$ | valid-pixel mask | $\{0,1\}^{H\times W}$ | $M_t$ (mass matrix $\mathbf{M}$) |
 | $\beta$ | KL weight | $\mathbb{R}_{>0}$ | — |
-| $\mathbf{x}_t$ | policy input $[\Delta\mathbf{p}^b_{\mathrm{goal},t},\sin e^\psi_t,\cos e^\psi_t,\mathbf{v}^b_t,r_t,z_t,\phi_t,\theta_t,\xi^{\mathrm{sonar}}_t,\xi^{\mathrm{depth}}_t]$ | $\mathbb{R}^{94}$ | Deowan's $\varphi_t$ ($\phi$ = roll); bold to separate from north position $x$ |
+| $\mathbf{x}_t$ | policy input $[\Delta\mathbf{p}^b_{\mathrm{goal},t},\sin e^\psi_t,\cos e^\psi_t,\mathbf{v}^b_t,r_t,z_t,\phi_t,\theta_t,\xi^{\mathrm{sonar}}_t,\xi^{\mathrm{bounds}}_t,\xi^{\mathrm{depth}}_t]$ | $\mathbb{R}^{56}$ (sonar only 48, camera only 38) | Deowan's $\varphi_t$ ($\phi$ = roll); bold to separate from north position $x$ |
 | $\pi_\theta(\mathbf{a}_t\mid o_{\le t})$, $\pi_\theta(\mathbf{a}_t\mid\mathbf{h}_t)$ | policy (history form / recurrent form) | — | $\pi_\theta$ ($\theta$ = pitch) |
 | $V(\mathbf{x}_t;\mathbf{w}_V)$ | critic (MLP, no memory) | $\mathbb{R}$ | — |
 | $\theta$ (as subscript of $\pi_\theta$), $\theta_{\mathrm{old}}$ | policy weights, following `deowan2026unified` (user decision 2026-11-25) | — | EXCEPTION to the Fossen rule: pitch is $\theta$ too. Pitch always carries its time index ($\theta_t$) or sits in $\boldsymbol\eta$; the policy weights only appear as the subscript of $\pi$, in $\max_\theta$ and in $\mathrm{GRU}(\cdot;\theta)$. |

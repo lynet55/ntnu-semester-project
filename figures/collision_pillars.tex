@@ -1,0 +1,27 @@
+% Generated with the figure; edit the layout and caption in its script. Needs graphicx, subcaption, siunitx.
+\begin{figure}[ht]
+  \centering
+  \makebox[0.19\linewidth]{\footnotesize Depth $R^{\mathrm{img}}_t$}\hfill
+  \makebox[0.19\linewidth]{\footnotesize Edges}\hfill
+  \makebox[0.19\linewidth]{\footnotesize Cubes $D^{\mathrm{cube}}_t$}\hfill
+  \makebox[0.19\linewidth]{\footnotesize Offset $D^{\mathrm{off}}_t$}\hfill
+  \makebox[0.19\linewidth]{\footnotesize Collision $D^{\mathrm{col}}_t$}\\[2pt]
+  \includegraphics[width=0.19\linewidth]{figures/collision_pillars/row1_depth.pdf}\hfill
+  \includegraphics[width=0.19\linewidth]{figures/collision_pillars/row1_edges.pdf}\hfill
+  \includegraphics[width=0.19\linewidth]{figures/collision_pillars/row1_cubes.pdf}\hfill
+  \includegraphics[width=0.19\linewidth]{figures/collision_pillars/row1_offset.pdf}\hfill
+  \includegraphics[width=0.19\linewidth]{figures/collision_pillars/row1_collision.pdf}\\[2pt]
+  \includegraphics[width=0.19\linewidth]{figures/collision_pillars/row2_depth.pdf}\hfill
+  \includegraphics[width=0.19\linewidth]{figures/collision_pillars/row2_edges.pdf}\hfill
+  \includegraphics[width=0.19\linewidth]{figures/collision_pillars/row2_cubes.pdf}\hfill
+  \includegraphics[width=0.19\linewidth]{figures/collision_pillars/row2_offset.pdf}\hfill
+  \includegraphics[width=0.19\linewidth]{figures/collision_pillars/row2_collision.pdf}\\[2pt]
+  \includegraphics[width=0.19\linewidth]{figures/collision_pillars/row3_depth.pdf}\hfill
+  \includegraphics[width=0.19\linewidth]{figures/collision_pillars/row3_edges.pdf}\hfill
+  \includegraphics[width=0.19\linewidth]{figures/collision_pillars/row3_cubes.pdf}\hfill
+  \includegraphics[width=0.19\linewidth]{figures/collision_pillars/row3_offset.pdf}\hfill
+  \includegraphics[width=0.19\linewidth]{figures/collision_pillars/row3_collision.pdf}\\[2pt]
+  \includegraphics[width=0.5\linewidth]{figures/collision_pillars/colorbar_range.pdf}
+  \caption[From depth image to collision image, three examples from the 2D pillars scene.]{From depth image to collision image, three examples from the 2D pillars scene. The columns are the raw range image $R^{\mathrm{img}}_t$; its Canny edges in black (thresholds 60 and 100), with blue dots on the edge pixels that get a cube (light grey edge pixels lie on the seabed along the horizon and get none); the range to axis-aligned cubes with edge length \SI{0.4}{\metre} placed on those points, ray cast along every pixel ray, $D^{\mathrm{cube}}_t$; the range image with every pixel moved \SI{0.2}{\metre} closer in depth along the optical axis, $D^{\mathrm{off}}_t$; and the collision image $D^{\mathrm{col}}_t = \min(D^{\mathrm{cube}}_t, D^{\mathrm{off}}_t)$, taken pixel-wise. As in the released generator, edge points less than \SI{1}{\metre} deep along the optical axis get no cube, so such surfaces are only offset, not widened. Darker is nearer.}
+  \label{fig:collision-pillars}
+\end{figure}

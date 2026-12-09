@@ -56,16 +56,12 @@ Underwater, however, a camera sees only a small part of the scene. Scattering an
 \label{sec:rq}
 % Each RQ answers one gap in Related Work (Sec. \ref{sec:rw-gap}) and is answered by one
 % contribution below. Keep the three in this order everywhere (gap, RQ, C, Results).
-Motivated by the success of learned navigation from depth images on aerial and legged robots, this project investigates how such an approach can be transferred to an underwater vehicle, and what role memory plays under underwater partial observability. This leads to the following research questions:
+Motivated by the success of learned navigation from depth images on aerial and legged robots, this project investigates how a compressed-depth policy can be adapted to an underwater vehicle, how forward-looking sonar and depth images complement each other under partial observability, and what role internal policy memory plays. This leads to the following research questions:
 \begin{description}
-    \item[RQ1] How can a learned navigation policy built on compressed depth, as used for aerial and legged robots, be adapted to the sensors commonly found on a UUV?
-    \item[RQ2] What are the domain-specific limitations of such a learned navigation policy for underwater robots?
-    \item[RQ3] How does the memory of the policy (none, recurrent or spatially-enhanced recurrent) affect navigation under underwater partial observability?
+    \item[RQ1] How can a learned navigation policy built on compressed depth, as used for aerial and legged robots, be adapted to a UUV and combined with forward-looking sonar in 2D and 3D cluttered environments?
+    \item[RQ2] What complementary spatial information do forward-looking sonar and compressed depth images provide under underwater partial observability, and what challenges arise when fusing them in 2D versus 3D scenes?
+    \item[RQ3] How does internal policy memory (memoryless MLP versus recurrent GRU) affect navigation and obstacle avoidance under underwater partial observability?
 \end{description}
-% TODO (visible list; delete each item when done)
-\begin{todolist}
-  \item Decide whether to keep the SRU in RQ3; drop it from the wording if that experiment does not make it into the project.
-\end{todolist}
 
 \subsection{Contributions}
 \label{sec:contributions}
@@ -74,25 +70,17 @@ Motivated by the success of learned navigation from depth images on aerial and l
 % deowan2026unified); Related Work only describes those works.
 The main contributions of this project are:
 \begin{description}
-    \item[C1] An adaptation of the compressed-depth navigation policy used for aerial and legged robots \parencite{kulkarni2024dce} to an underwater vehicle, extending its observation with forward-looking sonar ranges and training it in GPU-parallel simulation. (RQ1)
-    \item[C2] An extension of the learned underwater navigation of \textcite{deowan2026unified} with memory inside the policy, and a comparison of policies with no memory, a GRU and a spatially-enhanced recurrent unit \parencite{yang2026spatially}. (RQ3)
-    \item[C3] A study of the limitations of this approach in the underwater domain. (RQ2)
+    \item[C1] An adaptation of the compressed-depth navigation pipeline of \textcite{kulkarni2024dce} to a BlueROV2 UUV in GPU-parallel simulation, fusing the compressed depth latent with forward-looking sonar features following \textcite{deowan2026unified} and training the policy with a custom asymmetric PPO (APPO) implementation. (RQ1)
+    \item[C2] An empirical analysis of sonar--camera fusion and sensor observability across 2D planar and 3D cluttered environments, examining the distinct spatial information carried by each modality, the challenges of combining them in 2D and 3D, and how sensor observability interacts with memoryless (MLP) versus recurrent (GRU) policies and memory-reset ablations. (RQ2, RQ3)
+    \item[C3] A lightweight NVIDIA Warp ray-casting backend for both the forward-looking sonar and depth camera integrated into MarineGym, together with fixed single-goal and balanced multi-goal evaluation benchmarks for testing partial observability. (RQ1--RQ3)
 \end{description}
-% TODO (visible list; delete each item when done)
-\begin{todolist}
-  \item C3: name the limitations once results exist (e.g.\ camera range in turbidity, sonar sparsity, slow dynamics and long horizons, sim-to-real of depth).
-  \item C2: check the exact relation to Ether's work. If the project reuses its environment, sonar features or policy, write ``builds on''; if it only compares against it, write ``in contrast to'' instead of ``an extension of''.
-  \item Optional C4, only if true and released: open-source environment or sonar emulation for MarineGym.
-  \item Order: C3 answers RQ2 but is listed last because it depends on C1 and C2. Either keep that order and say so, or swap RQ2 and RQ3 so the numbering matches.
-\end{todolist}
 
 \subsection{Scope and limitations}
 \label{sec:scope}
-The work is limited to simulation, and no experiments are performed on a real vehicle. This is a common limitation of deep RL in robotics, where the most notable milestones have so far been achieved in simulation \parencite{tang2025deep}. The policy is trained and evaluated in generic obstacle environments, which serve as a stand-in for cluttered, close-proximity settings such as net pens, rather than a model of a specific site. Depth images are rendered by the simulator and are not estimated from a real camera, so the effects of underwater depth estimation are not studied.
-\begin{todolist}
-  \item One sentence on currents and disturbances (none or randomised).
-\end{todolist}
+The work is limited to simulation, and no experiments are performed on a real vehicle. The policy is trained and evaluated in generic obstacle environments, which serve as a stand-in for cluttered, close-proximity settings such as net pens, rather than a model of a specific site. Depth images are rendered by the simulator and are not estimated from a real camera, so the effects of underwater depth estimation are not studied. Ocean currents and external environmental disturbances are not taken into account. Furthermore, because this work serves as a proof of concept, hyperparameter and design-parameter tuning is kept to a reasonable extent rather than pursuing an exhaustive search for globally optimal values.
+
+The scope of this work is also limited to the use of a forward-looking sonar (FLS) and a monocular depth camera, even though other exteroceptive sensors such as sideways- and downward-pointing sonars are relevant for cluttered 3D underwater navigation. Both the sonar and the depth camera are sampled synchronously at the policy decision rate of \SI{6.25}{\hertz} (every \SI{0.16}{\second}); asynchronous sensor readings and measurement latency are ignored. In practice, physical sensors operate at different native update rates---for instance, a multibeam FLS such as the Oculus M750d pings at up to \SI{40}{\hertz} at \SI{12}{\metre} range \parencite{blueprint2023oculus}, while underwater optical cameras and depth estimation pipelines typically run at \SIrange{15}{30}{\hertz} \parencite{massotcampos2015optical}.
 
 \subsection{Outline}
 \label{sec:outline}
-Section~\ref{sec:background} introduces the theory used in this project, covering reinforcement learning, recurrent networks, image encoders and the underwater vehicle model. Section~\ref{sec:related-work} reviews related work on learned navigation, depth representations, memory in navigation policies and learned underwater navigation. Section~\ref{sec:method} presents the proposed method and training environment, and Section~\ref{sec:results} the results. These are discussed in Section~\ref{sec:discussion}, and Section~\ref{sec:conclusion} concludes the project.
+Section~\ref{sec:background} introduces the theory used in this project, covering reinforcement learning, recurrent networks, image encoders, underwater sensors and the simulation framework (keeping the underwater vehicle model to a minimum, with full equations in Appendix~\ref{app:vehicle-model}). Section~\ref{sec:related-work} reviews related work on learned navigation, depth representations, memory in navigation policies and learned underwater navigation. Section~\ref{sec:method} presents the proposed method and training environment, and Section~\ref{sec:results} the results. These are discussed in Section~\ref{sec:discussion}, and Section~\ref{sec:conclusion} concludes the project.

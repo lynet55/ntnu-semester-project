@@ -1,0 +1,50 @@
+% !TEX root = ../main.tex
+% Actor-critic interaction diagram in the bb_theme figure style, highlighting
+% what runs at both train and test time vs. training only (discarded at test time).
+% Use inside a figure environment:  \input{figures/actor_critic.tex}
+% Needs: tikz with arrows.meta (loaded in main.tex), amsmath, amssymb.
+\definecolor{vaeInk}{HTML}{0F1B2D}
+\definecolor{vaeSignal}{HTML}{1D5FD1}
+\definecolor{vaeMuted}{HTML}{56677F}
+\definecolor{vaeFill}{HTML}{EEF3FB}
+\begin{tikzpicture}[
+    font=\footnotesize, line cap=round, line join=round,
+    wire/.style={draw=vaeInk, line width=0.65pt, -{Stealth[length=4.5pt, width=3.5pt]}},
+    trainwire/.style={draw=vaeMuted, line width=0.65pt, dash pattern=on 3pt off 2pt,
+                      -{Stealth[length=4.5pt, width=3.5pt]}},
+    blk/.style={draw=vaeInk, line width=0.7pt, fill=vaeFill, rounded corners=2pt,
+                minimum width=2.7cm, minimum height=1.0cm, align=center, inner sep=4pt},
+    envblk/.style={blk, fill=white, minimum width=3.2cm},
+    lbl/.style={font=\scriptsize, text=vaeInk, inner sep=2pt},
+    tlbl/.style={font=\scriptsize, text=vaeMuted, inner sep=2pt},
+  ]
+  % ---------- Train & Test time region ----------
+  \fill[vaeSignal!7, rounded corners=4pt] (-5.8, -0.05) rectangle (5.6, 4.10);
+  \node[anchor=north west, text=vaeSignal, font=\scriptsize\bfseries] at (-5.65, 4.02)
+       {Train and test time (deployed)};
+
+  % ---------- Training-only region ----------
+  \draw[vaeMuted, line width=0.6pt, dash pattern=on 3pt off 2pt, rounded corners=4pt, fill=vaeMuted!5]
+       (-5.8, -3.15) rectangle (5.6, -0.95);
+  \node[anchor=south west, text=vaeMuted, font=\scriptsize\bfseries] at (-5.65, -3.08)
+       {Training only (discarded at test time)};
+
+  % ---------- Nodes ----------
+  \node[blk, fill=vaeSignal!18] (actor) at (-3.0, 1.55) {Actor (policy)\\$\pi_\theta(\mathbf{a}_t \mid o_{\le t})$};
+  \node[envblk, inner sep=4pt] (env) at (2.8, 1.55) {Environment\\(simulator / UUV)};
+
+  \node[blk, fill=white, draw=vaeMuted] (critic) at (2.8, -1.95)
+        {Critic (value)\\$V(\mathbf{s}_t;\mathbf{w}_V)$};
+  \node[blk, fill=white, draw=vaeMuted] (upd)    at (-3.0, -1.95)
+        {Advantage $\hat{A}_t$\\\& parameter update};
+
+  % ---------- Deployed (train & test) wires ----------
+  \draw[wire] (actor.east) -- node[lbl, above] {action $\mathbf{a}_t$} (env.west);
+  \draw[wire] (env.north) -- ++(0, 0.35) -| node[lbl, above, pos=0.25] {observation $o_t$} (actor.north);
+
+  % ---------- Training-only wires ----------
+  \draw[trainwire] (env.south) -- node[tlbl, right, align=left, pos=0.35] {state $\mathbf{s}_t$ (or $\mathbf{s}^{\mathrm{priv}}_t$),\\reward $R_t$} (critic.north);
+  \draw[trainwire] (critic.west) -- node[tlbl, above] {value $V_t$, TD error $\delta_t$} (upd.east);
+  \draw[trainwire] (upd.north) -- node[tlbl, left, align=right, pos=0.45] {policy gradient\\update $\theta$} (actor.south);
+  \draw[trainwire] ([yshift=-0.22cm]upd.east) -- node[tlbl, below] {value loss update $\mathbf{w}_V$} ([yshift=-0.22cm]critic.west);
+\end{tikzpicture}

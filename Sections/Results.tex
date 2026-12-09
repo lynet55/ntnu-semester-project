@@ -1,55 +1,557 @@
 % !TEX root = ../main.tex
+% DRAFT FOR REVIEW: result tables done; claims are still bullet points, turn them into text once checked.
+% Figures: uuv-rl-env (r30-appo-priv-fixes) scripts/plot_final256.py --out <this repo>/figures/final256
+% Numbers: uuv-rl-env (r30-appo-priv-fixes) docs/batch2_final256_summary.json (locked final256 test sets),
+% docs/batch2_plot_data/batch2_val_modes.json (test256 validation, memory resets, sensor noise),
+% docs/batch2_plot_data/batch2_train_curves.json.gz; written up in docs/batch2_final256_report.md.
+% Raw eval logs (ReLU, terminations.jsonl / summary.json / config.yaml of every final256 and validation pass):
+% uuv-rl-env branch b2-raw-evals-v2 @ 2646a88 (experiments/eval/{batch2_final256,batch2_val,test256}, SHA-256 manifest
+% experiments/eval/b2_raw_evals_SHA256SUMS.txt); copy on Idun in /cluster/work/balinbb/relu_raw_evals/.
+% Cross-checked 2026-12-09: every table value matches the raw logs, the summary JSON, W&B (project
+% balinbb-eth-z-rich/bluerov_sonar_goal) and the two reports.
+% The previous Results (R16 single goal, R17 sequences, memory ablation) are in Sections/trashcan/Results_R16_R17_old.tex.
 \section{Results}
 \label{sec:results}
 
-\subsection{Depth encoder}
-\label{sec:results-encoder}
-% source: uuv-rl-env (worktree environment) experiments/logs/dce_train_{25888723,25888960,25903576}.out,
-%         encoder/datasets.md, encoder/docs/dce_D001_box_recon.png
-The depth encoder of Section~\ref{sec:depth-encoder} was trained on the 90,221 training images of the dataset and evaluated on the 9,700 validation images. Three runs were made (Table~\ref{tab:dce-results}). The first two use the original collision image of \textcite{kulkarni2023task}, with a cube of half-edge \SI{0.3}{\metre} as the robot; the second continues the first for 150 more epochs with a restarted learning rate. The final run uses the box-shaped robot of Section~\ref{sec:depth-encoder}, which is closer to the shape of the vehicle, and is the encoder used by the policy.
+\subsection{Evaluation setup}
+\label{sec:results-setup}
+\begin{itemize}
+  \item 26 policies (Batch 2 and the R30 sonar and privileged runs), all trained with the same frozen configuration (\texttt{batch2\_ppo.yaml}), 1500 iterations.
+  \item Each policy evaluated at two checkpoints: \emph{best} (selected on 64 validation layouts during training) and \emph{final} (iteration 1500).
+  \item Locked final test sets, generated after all training and design decisions were fixed, with fresh seeds 9001--9004 and the same recipes as the validation sets; each layout is used once; GRU memory intact; no sensor noise; deterministic actions.
+  \item 74 evaluation passes of $N = 256$ layouts each, 18\,944 episodes, no failed runs.
+  \item Error bars and intervals: 95\,\% bootstrap intervals over the 256 layouts (layout sampling uncertainty, \emph{not} across-seed variance).
+  \item Comparisons: paired bootstrap over \texttt{layout\_id} (10\,000 replicates), two-sided $p$.
+  \item Input naming: sonar = forward-looking sonar; camera = frozen depth-encoder latent, either all 64 dimensions or the 8 dimensions with the highest KL (scaled by 0.2); privileged = the 360° privileged-observation policy (upper bound, not deployable).
+  \item Hardware for training and all reported evaluations (validation, memory-reset, sensor-noise and final test sets): one machine with three NVIDIA RTX PRO 4500 Blackwell GPUs, 32 GB each.
+  \item Depth-image datasets (RTX rendering) and depth-encoder training: Idun cluster, NVIDIA A100 (40 or 80 GB) and NVIDIA H100 (80 GB).
+  \item Episodes replayed for the figures: Idun cluster, NVIDIA H100 80 GB and NVIDIA A100 40 GB, i.e.\ a different GPU than the reported results; their outcomes can differ slightly (same outcome as the final test pass on about 85--90\,\% of layouts).
+  \item Test sets: Table~\ref{tab:test-sets}.
+\end{itemize}
 
+% source: uuv-rl-env (r30-appo-priv-fixes) docs/batch2_final256_summary.json
 \begin{table}[ht]
-\centering
-\caption{Training runs of the depth encoder on the validation set, at the epoch with the lowest validation loss. The loss is the per-image sum of squared errors of the collision image (normalised to $[0,1]$) plus the KL term; the RMSE is the reconstruction error in metres. The two targets differ, so their errors are only roughly comparable.}
-\label{tab:dce-results}
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-Target & Epochs & Best epoch & Loss & Reconstruction & KL & RMSE (\si{\metre}) \\
-\midrule
-Cube                & 100 & 100 & 55.83 & 33.65 & 22.17 & 0.604 \\
-Cube, resumed       & 250 & 248 & 52.05 & 30.64 & 21.41 & 0.577 \\
-Box (final)         & 250 & 244 & 52.37 & 28.94 & 23.43 & 0.560 \\
-\bottomrule
-\end{tabular}
+  \centering
+  \footnotesize
+  \caption{Locked final test sets, $N = 256$ layouts each. Walls, 3D: deep; walls, planar: goal at the start depth. Bottleneck and path ratio of the guaranteed free route.}
+  \label{tab:test-sets}
+  \begin{tabular}{@{}lrrrrrrrl@{}}
+    \toprule
+     & & \multicolumn{2}{c}{Layouts} & & \multicolumn{2}{c}{Bottleneck (\si{\metre})} & & \\
+    \cmidrule(lr){3-4}\cmidrule(lr){6-7}
+    Test set & Seed & Kept & Rejected & Objects & Mean & Min. & Path ratio & Goals \\
+    \midrule
+    Floating objects, 3D & 9001 & 256 & 0 & 70.3 & 2.34 & 1.80 & 1.08 & Sequence of 5 \\
+    Pillars, 2D & 9002 & 256 & 6 & 42.3 & 2.84 & 1.59 & 1.06 & Sequence of 5 \\
+    Walls, 3D & 9003 & 256 & 0 & 29.5 & 1.44 & 1.32 & 1.28 & Single \\
+    Walls, planar & 9004 & 256 & 0 & 29.7 & 1.44 & 1.29 & 1.19 & Single \\
+    \bottomrule
+  \end{tabular}
 \end{table}
 
-The validation error falls quickly in the first 50 epochs and levels out at around \SI{0.56}{\metre} (Figure~\ref{fig:dce-curve}). The box target gives the lowest reconstruction error, although its KL term is higher, meaning that the latent carries slightly more information. Training the final run took about \SI{30}{\minute} on one GPU.
-
 \begin{figure}[ht]
-    \centering
-    \input{figures/dce-curve.tex}
-    \caption{Validation RMSE of the depth encoder per epoch. The cube run was resumed after 100 epochs with a restarted learning rate.}
-    \label{fig:dce-curve}
+  \centering
+  \includegraphics[width=0.5\linewidth]{figures/final256/legend_ckpt.pdf}\\[2pt]
+  \begin{subfigure}[t]{\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/final256/success_walls.pdf}
+    \caption{Walls, 3D}
+  \end{subfigure}
+
+  \smallskip
+  \begin{subfigure}[t]{\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/final256/success_walls_dz0.pdf}
+    \caption{Walls, planar}
+  \end{subfigure}
+
+  \smallskip
+  \begin{subfigure}[t]{\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/final256/success_pillars.pdf}
+    \caption{Pillars, 2D}
+  \end{subfigure}
+  \caption[Success rate on the locked final test sets: walls and pillars]{Success rate on the locked final test sets, $N = 256$ layouts each. Filled circles: best checkpoint; open squares: final checkpoint; bars: 95\,\% bootstrap interval over layouts.}
+  \label{fig:final-success-walls}
 \end{figure}
 
-Figure~\ref{fig:dce-recon} shows the final encoder on six validation images. The target in the second column differs visibly from the depth image in the first, because it is not the depth image but the collision image $D^{\mathrm{col}}_t$ of Section~\ref{sec:depth-encoder}: for each pixel, the distance the vehicle can travel along that pixel's ray before its body touches a surface. Every range is therefore shortened by the size of the vehicle, and obstacles grow sideways by about its half-width, so that the target always lies at or below the depth image. When the camera is close to a surface, nearly the whole image is within the vehicle's size of it, and the collision image is close to zero everywhere, as in the fourth and fifth rows, even though the depth image still shows structure further away. Open space and the outlines of the inflated obstacles are reconstructed. The decoded images are smoother than the targets: the largest errors are at sharp edges, such as the boundary between an obstacle and open water. Views taken close to an obstacle, where almost the whole collision image is near zero, are reconstructed with an error of about \SI{0.1}{\metre}.
+\subsection{Sonar and camera}
+\label{sec:results-sensors}
+Figure~\ref{fig:final-success-walls} (walls, pillars), Figure~\ref{fig:final-floating} (floating objects) and Figure~\ref{fig:final-walls-outcomes} (how the walls episodes end).
+
+Table~\ref{tab:results-walls} gives the outcomes on the walls test sets, Table~\ref{tab:results-pillars} the pillars results and Table~\ref{tab:paired-sensors} the paired tests.
+
+% source: uuv-rl-env (r30-appo-priv-fixes) docs/batch2_final256_summary.json
+\begin{table}[ht]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Walls: share of episodes that succeed, collide or reach the time limit on the 3D test set, and success on the planar test set and the validation set; $N = 256$. Interval: 95\,\% bootstrap interval of the success.}
+  \label{tab:results-walls}
+  \begin{tabular}{@{}lllllrlrrrr@{}}
+    \toprule
+     & & & & & \multicolumn{4}{c}{3D test set} & \multicolumn{2}{c}{Success} \\
+    \cmidrule(lr){6-9}\cmidrule(l){10-11}
+    Inputs & Latent & Actor & Seed & Ckpt. & Success & Interval & Collision & Time limit & Planar & Validation \\
+    \midrule
+    Sonar & -- & GRU & 0 & Best & 0.004 & [0.00, 0.01] & 0.152 & 0.844 & 0.066 & 0.000 \\
+     & & & & Final & 0.000 & [0.00, 0.00] & 0.102 & 0.895 & 0.148 & 0.004 \\
+    \addlinespace
+     & -- & GRU & 1 & Best & 0.000 & [0.00, 0.00] & 0.082 & 0.918 & 0.016 & 0.000 \\
+     & & & & Final & 0.012 & [0.00, 0.03] & 0.125 & 0.863 & 0.188 & 0.000 \\
+    \midrule
+    Camera & 64 & GRU & 0 & Best & 0.328 & [0.27, 0.39] & 0.285 & 0.387 & 0.629 & 0.328 \\
+     & & & & Final & 0.406 & [0.34, 0.46] & 0.324 & 0.270 & 0.645 & 0.418 \\
+    \addlinespace
+     & 64 & GRU & 1 & Best & 0.355 & [0.30, 0.41] & 0.246 & 0.391 & 0.676 & 0.383 \\
+     & & & & Final & 0.473 & [0.41, 0.54] & 0.188 & 0.336 & 0.727 & 0.434 \\
+    \addlinespace
+     & 8 & GRU & 0 & Best & 0.430 & [0.37, 0.49] & 0.266 & 0.289 & 0.723 & 0.352 \\
+     & & & & Final & 0.434 & [0.38, 0.50] & 0.281 & 0.281 & 0.711 & 0.414 \\
+    \midrule
+    Sonar + camera & 64 & GRU & 0 & Best & 0.680 & [0.62, 0.74] & 0.184 & 0.137 & 0.793 & 0.730 \\
+     & & & & Final & 0.762 & [0.71, 0.81] & 0.141 & 0.098 & 0.844 & 0.715 \\
+    \addlinespace
+     & 64 & GRU & 1 & Best & 0.480 & [0.42, 0.54] & 0.203 & 0.316 & 0.750 & 0.445 \\
+     & & & & Final & 0.414 & [0.36, 0.48] & 0.125 & 0.461 & 0.699 & 0.402 \\
+    \addlinespace
+     & 8 & GRU & 0 & Best & 0.613 & [0.55, 0.67] & 0.184 & 0.203 & 0.836 & 0.633 \\
+     & & & & Final & 0.578 & [0.52, 0.64] & 0.168 & 0.254 & 0.789 & 0.598 \\
+    \addlinespace
+     & 8 & GRU & 1 & Best & 0.266 & [0.21, 0.32] & 0.258 & 0.477 & 0.637 & 0.285 \\
+     & & & & Final & 0.367 & [0.31, 0.43] & 0.180 & 0.445 & 0.613 & 0.340 \\
+    \midrule
+    Sonar + camera & 64 & MLP & 0 & Best & 0.289 & [0.23, 0.35] & 0.211 & 0.496 & 0.504 & 0.258 \\
+     & & & & Final & 0.316 & [0.26, 0.38] & 0.176 & 0.504 & 0.656 & 0.316 \\
+    \addlinespace
+     & 8 & MLP & 0 & Best & 0.469 & [0.41, 0.53] & 0.176 & 0.355 & 0.719 & 0.414 \\
+     & & & & Final & 0.531 & [0.47, 0.59] & 0.176 & 0.293 & 0.723 & 0.500 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% source: uuv-rl-env (r30-appo-priv-fixes) docs/batch2_final256_summary.json
+\begin{table}[ht]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Pillars, 2D, locked final test set ($N = 256$); GRU, seed 0. Interval: 95\,\% bootstrap interval of the success; Goals: subgoals reached per episode; Coll.: collisions per 100 segments; Left: share of episodes that leave the allowed region; Val.: validation success. Long, H-turn: segments reached by type, final checkpoint.}
+  \label{tab:results-pillars}
+  \begin{tabular}{@{}lllrlrrrrrrr@{}}
+    \toprule
+     & & & & & & & & & & \multicolumn{2}{c}{By type (\%)} \\
+    \cmidrule(l){11-12}
+    Inputs & Latent & Ckpt. & Success & Interval & Goals & Seg.\ (\%) & Coll. & Left & Val. & Long & H-turn \\
+    \midrule
+    Sonar & -- & Best & 0.746 & [0.69, 0.80] & 4.35 & 94.5 & 4.33 & 0.051 & 0.715 &  &  \\
+     &  & Final & 0.801 & [0.75, 0.85] & 4.54 & 95.8 & 3.05 & 0.012 & 0.754 & 95.5 & 96.2 \\
+    \midrule
+    Sonar + camera & 8 & Best & 0.730 & [0.68, 0.78] & 4.39 & 94.2 & 4.69 & 0.047 & 0.707 &  &  \\
+     &  & Final & 0.707 & [0.65, 0.76] & 4.28 & 93.6 & 5.21 & 0.008 & 0.703 & 94.1 & 92.7 \\
+    \addlinespace
+     & 64 & Best & 0.617 & [0.56, 0.68] & 4.02 & 91.3 & 5.95 & 0.051 & 0.629 &  &  \\
+     &  & Final & 0.680 & [0.62, 0.74] & 4.15 & 92.8 & 5.68 & 0.023 & 0.609 & 91.6 & 94.7 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% source: uuv-rl-env (r30-appo-priv-fixes) docs/batch2_final256_summary.json
+\begin{table}[ht]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Paired tests of success, sensor inputs, locked final test sets. Interval: 95\,\% bootstrap interval of A $-$ B. S sonar, C camera, S+C sonar and camera, Priv.\ privileged; 8 and 64 latent dimensions.}
+  \label{tab:paired-sensors}
+  \begin{tabular}{@{}lllllrrrll@{}}
+    \toprule
+    Scene & Policy A & Policy B & Seed & Ckpt. & A & B & A $-$ B & Interval & $p$ \\
+    \midrule
+    Walls, 3D & S+C 64 GRU & S GRU & 0 & Best & 0.680 & 0.004 & $+0.676$ & $[+0.617, +0.734]$ & $< 0.0001$ \\
+     & S+C 64 GRU & C 64 GRU & 0 & Best & 0.680 & 0.328 & $+0.352$ & $[+0.277, +0.426]$ & $< 0.0001$ \\
+     & S+C 64 GRU & C 64 GRU & 0 & Final & 0.762 & 0.406 & $+0.355$ & $[+0.289, +0.422]$ & $< 0.0001$ \\
+     & S+C 8 GRU & C 8 GRU & 0 & Best & 0.613 & 0.430 & $+0.184$ & $[+0.105, +0.262]$ & $< 0.0001$ \\
+     & S+C 8 GRU & C 8 GRU & 0 & Final & 0.578 & 0.434 & $+0.145$ & $[+0.074, +0.215]$ & $= 0.0002$ \\
+     & S+C 64 GRU & C 64 GRU & 1 & Best & 0.480 & 0.355 & $+0.125$ & $[+0.051, +0.199]$ & $= 0.0016$ \\
+     & S+C 64 GRU & C 64 GRU & 1 & Final & 0.414 & 0.473 & $-0.059$ & $[-0.125, +0.008]$ & $= 0.1026$ \\
+    \midrule
+    Walls, planar & S+C 64 GRU & C 64 GRU & 0 & Best & 0.793 & 0.629 & $+0.164$ & $[+0.098, +0.230]$ & $< 0.0001$ \\
+    \midrule
+    Pillars, 2D & S GRU & S+C 8 GRU & 0 & Best & 0.746 & 0.730 & $+0.016$ & $[-0.043, +0.078]$ & $= 0.6458$ \\
+     & S GRU & S+C 8 GRU & 0 & Final & 0.801 & 0.707 & $+0.094$ & $[+0.039, +0.152]$ & $= 0.0004$ \\
+    \midrule
+    Floating & S+C 8 GRU & S GRU & 0 & Best & 0.660 & 0.742 & $-0.082$ & $[-0.152, -0.008]$ & $= 0.0304$ \\
+     & S+C 8 GRU & S GRU & 0 & Final & 0.676 & 0.672 & $+0.004$ & $[-0.070, +0.078]$ & $= 0.9540$ \\
+     & S+C 8 GRU & C 8 GRU & 0 & Best & 0.660 & 0.453 & $+0.207$ & $[+0.125, +0.289]$ & $< 0.0001$ \\
+     & S+C 8 GRU & C 8 GRU & 0 & Final & 0.676 & 0.500 & $+0.176$ & $[+0.102, +0.250]$ & $< 0.0001$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Claims:}
+\begin{itemize}
+  \item Walls (vertical openings): the sonar alone fails almost completely (success 0.000--0.012; 84--92\,\% of episodes end at the time limit, not in a collision). The sonar fan is planar and cannot see where the opening in the wall is.
+  \item Walls: sonar + camera (64-dim, seed 0) reaches 0.680 best / 0.762 final, and 0.793 / 0.844 on the planar set; it beats the camera alone by 35 pp ($p < 0.0001$) at both checkpoints.
+  \item Walls, 8-dim latent: sonar + camera beats the camera alone by 18.4 pp (best) and 14.5 pp (final) ($p \le 0.0002$).
+  \item The sonar keeps the vehicle clear of the wall faces and the camera finds the vertically displaced opening; simple concatenation of the two is enough (no attention module).
+  \item Every walls policy does better on the planar set than on the 3D set; the drop is smallest for sonar + camera 64-dim seed 0 (8--11 pp; 0.844 to 0.762 on final) and 24--32 pp for the camera alone.
+  \item Seed variance on walls is large: seed 1 trails seed 0 by 20--35 pp for both sonar + camera policies (64-dim and 8-dim). Seed 1 fails mostly by running out of time (32--48\,\% time limit vs 10--25\,\% for seed 0), not by colliding; on the planar set seed 1 still reaches 0.61--0.75, so the weak seeds hesitate on the vertical part of the task.
+  \item Pillars (2D): the sonar alone is best (0.746 best / 0.801 final, 3.05 collisions per 100 segments). Sonar + camera 8-dim ties on the best checkpoint (0.730, $p = 0.65$) and trails on the final one (0.707, $-9.4$ pp, $p = 0.0004$). With no vertical structure the camera adds no information.
+  \item Floating objects (3D): no fusion gain overall. The sonar alone (0.742 best) is the strongest non-privileged policy; sonar + camera 8-dim reaches 0.660 best / 0.676 final ($-8.2$ pp vs sonar on best, $p = 0.030$; $+0.4$ pp on final, n.s.). Sonar + camera 8-dim reaches the most vertical-turn segments of the non-privileged policies (95.9\,\% vs 91.5\,\% for sonar, final checkpoint), and beats the camera alone by 20.7 / 17.6 pp ($p < 0.0001$).
+\end{itemize}
 
 \begin{figure}[ht]
-    \centering
-    \includegraphics[width=\linewidth]{figures/dce_recon.png}
-    \caption{Final depth encoder (best epoch) on six validation images with clean input. Columns: the depth image given to the encoder, the collision image it is trained to reconstruct, the reconstruction and the absolute error, with the RMSE of each image on the right. Each row is labelled on the left with its kind and the minimum range in the depth image: an anchor is a view from the policy rollout, a Gaussian view is taken from a randomly perturbed camera pose, and a toward view from a pose moved along the shortest sonar ray, facing the nearest obstacle.}
-    \label{fig:dce-recon}
+  \centering
+  \includegraphics[width=0.7\linewidth]{figures/final256/legend_outcomes.pdf}\\[2pt]
+  \begin{subfigure}[t]{\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/final256/walls_outcomes_final.pdf}
+    \caption{Final checkpoint}
+  \end{subfigure}
+
+  \smallskip
+  \begin{subfigure}[t]{\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/final256/walls_outcomes_best.pdf}
+    \caption{Best checkpoint}
+  \end{subfigure}
+  \caption[How the walls episodes end]{How the episodes on the 3D walls test set end, $N = 256$.}
+  \label{fig:final-walls-outcomes}
 \end{figure}
 
-\begin{todolist}
-  \item Policy training results (success rate, collisions) and the memory comparison of RQ3.
-\end{todolist}
-\subsection{Quantitative Results}
+\subsection{Floating objects and the privileged upper bound}
+\label{sec:results-floating}
+Figure~\ref{fig:final-floating}.
 
-\subsection{Qualitative Results}
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.5\linewidth]{figures/final256/legend_ckpt.pdf}\\[2pt]
+  \begin{subfigure}[t]{\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/final256/success_floating.pdf}
+    \caption{Share of episodes that reach all five subgoals}
+  \end{subfigure}
 
-\subsection{Ablation Study}
+  \smallskip
+  \begin{subfigure}[t]{\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/final256/floating_goals.pdf}
+    \caption{Subgoals reached per episode}
+  \end{subfigure}
 
-% Place all Results figures before the Discussion (the reconstruction figure otherwise
-% floats past the bibliography into the appendix).
+  \smallskip
+  \includegraphics[width=0.6\linewidth]{figures/final256/legend_segments.pdf}\\[2pt]
+  \begin{subfigure}[t]{\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/final256/floating_segments_final.pdf}
+    \caption{Segments reached by segment type, final checkpoint}
+  \end{subfigure}
+  \caption[Floating objects, five-goal sequences, locked final test set]{Floating objects, five-goal sequences, locked final test set ($N = 256$). Dashed lines: the pre-registered targets (success 0.72, 4.2 subgoals). In (c): Priv.\ privileged; S sonar; C camera; S+C sonar and camera; 8 and 64 latent dimensions; GRU unless marked MLP; all seed 0.}
+  \label{fig:final-floating}
+\end{figure}
+
+Table~\ref{tab:results-floating} gives the floating-objects results, Table~\ref{tab:results-floating-segments} the segments reached by segment type, and Table~\ref{tab:paired-floating} the paired tests against the privileged policy.
+
+% source: uuv-rl-env (r30-appo-priv-fixes) docs/batch2_final256_summary.json
+\begin{table}[ht]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Floating objects, locked final test set ($N = 256$). Interval: 95\,\% bootstrap interval of the success; Goals: subgoals reached per episode; Seg.: share of segments reached; Coll.: collisions per 100 segments; Left: share of episodes that leave the allowed region; Val.: validation success.}
+  \label{tab:results-floating}
+  \begin{tabular}{@{}lllllrlrrrrr@{}}
+    \toprule
+    Inputs & Latent & Actor & Seed & Ckpt. & Success & Interval & Goals & Seg.\ (\%) & Coll. & Left & Val. \\
+    \midrule
+    Privileged & -- & GRU & 0 & Best & 0.898 & [0.86, 0.93] & 4.73 & 97.9 & 0.89 & 0.008 & 0.855 \\
+     &  &  &  & Final & 0.906 & [0.87, 0.94] & 4.82 & 98.1 & 1.27 & 0.012 & 0.891 \\
+    \midrule
+    Sonar & -- & GRU & 0 & Best & 0.742 & [0.69, 0.79] & 4.32 & 94.4 & 5.29 & 0.016 & 0.734 \\
+     &  &  &  & Final & 0.672 & [0.61, 0.73] & 4.11 & 92.6 & 6.16 & 0.051 & 0.684 \\
+    \addlinespace
+     & -- & GRU & 1 & Best & 0.668 & [0.61, 0.73] & 4.05 & 92.4 & 7.39 & 0.004 & 0.676 \\
+     &  &  &  & Final & 0.652 & [0.59, 0.71] & 4.06 & 92.1 & 7.79 & 0.004 & 0.727 \\
+    \midrule
+    Sonar & -- & MLP & 0 & Best & 0.512 & [0.45, 0.57] & 3.55 & 87.9 & 10.94 & 0.016 & 0.570 \\
+     &  &  &  & Final & 0.625 & [0.56, 0.68] & 3.84 & 91.1 & 8.52 & 0.008 & 0.664 \\
+    \midrule
+    Sonar + camera & 64 & GRU & 0 & Best & 0.566 & [0.50, 0.62] & 3.76 & 89.7 & 9.51 & 0.027 & 0.531 \\
+     &  &  &  & Final & 0.613 & [0.55, 0.67] & 3.92 & 91.0 & 8.71 & 0.004 & 0.555 \\
+    \addlinespace
+     & 64 & GRU & 1 & Best & 0.562 & [0.50, 0.62] & 3.74 & 89.5 & 9.25 & 0.039 & 0.621 \\
+     &  &  &  & Final & 0.598 & [0.54, 0.66] & 3.87 & 90.6 & 8.87 & 0.016 & 0.609 \\
+    \addlinespace
+     & 8 & GRU & 0 & Best & 0.660 & [0.60, 0.72] & 4.11 & 92.4 & 5.96 & 0.074 & 0.711 \\
+     &  &  &  & Final & 0.676 & [0.62, 0.73] & 4.11 & 92.7 & 6.43 & 0.031 & 0.742 \\
+    \addlinespace
+     & 8 & GRU & 1 & Best & 0.625 & [0.57, 0.68] & 3.89 & 91.2 & 8.42 & 0.012 & 0.617 \\
+     &  &  &  & Final & 0.605 & [0.55, 0.66] & 3.87 & 90.7 & 8.71 & 0.012 & 0.676 \\
+    \midrule
+    Sonar + camera & 8 & MLP & 0 & Best & 0.660 & [0.60, 0.72] & 4.04 & 92.2 & 7.31 & 0.016 & 0.715 \\
+     &  &  &  & Final & 0.703 & [0.65, 0.76] & 4.11 & 93.3 & 6.12 & 0.020 & 0.723 \\
+    \midrule
+    Camera & 64 & GRU & 0 & Best & 0.316 & [0.26, 0.38] & 2.94 & 81.1 & 16.70 & 0.047 & 0.363 \\
+     &  &  &  & Final & 0.359 & [0.30, 0.42] & 3.05 & 82.6 & 16.19 & 0.027 & 0.332 \\
+    \addlinespace
+     & 8 & GRU & 0 & Best & 0.453 & [0.39, 0.52] & 3.48 & 86.4 & 13.08 & 0.008 & 0.496 \\
+     &  &  &  & Final & 0.500 & [0.44, 0.56] & 3.68 & 88.0 & 11.30 & 0.008 & 0.520 \\
+    \midrule
+    Camera & 8 & MLP & 0 & Best & 0.492 & [0.43, 0.55] & 3.66 & 87.8 & 10.98 & 0.027 & 0.543 \\
+     &  &  &  & Final & 0.496 & [0.43, 0.56] & 3.76 & 88.2 & 10.82 & 0.020 & 0.570 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% source: uuv-rl-env (r30-appo-priv-fixes) docs/batch2_final256_summary.json
+\begin{table}[ht]
+  \centering
+  \footnotesize
+  \caption{Floating objects: segments reached by segment type, final checkpoint, locked final test set ($N = 256$).}
+  \label{tab:results-floating-segments}
+  \begin{tabular}{@{}llllrrr@{}}
+    \toprule
+     & & & & \multicolumn{3}{c}{Segments reached (\%)} \\
+    \cmidrule(l){5-7}
+    Inputs & Latent & Actor & Seed & Long & H-turn & V-turn \\
+    \midrule
+    Privileged & -- & GRU & 0 & 98.1 & 97.6 & 98.5 \\
+    \midrule
+    Sonar & -- & GRU & 0 & 92.0 & 94.9 & 91.5 \\
+     & -- & GRU & 1 & 92.0 & 94.1 & 90.4 \\
+    \midrule
+    Sonar & -- & MLP & 0 & 89.1 & 92.5 & 93.6 \\
+    \midrule
+    Sonar + camera & 64 & GRU & 0 & 89.3 & 92.5 & 92.8 \\
+     & 64 & GRU & 1 & 89.1 & 93.5 & 90.6 \\
+     & 8 & GRU & 0 & 91.1 & 92.5 & 95.9 \\
+     & 8 & GRU & 1 & 89.7 & 92.2 & 91.3 \\
+    \midrule
+    Sonar + camera & 8 & MLP & 0 & 92.5 & 95.5 & 92.4 \\
+    \midrule
+    Camera & 64 & GRU & 0 & 79.2 & 92.4 & 80.4 \\
+     & 8 & GRU & 0 & 86.7 & 88.2 & 90.5 \\
+    \midrule
+    Camera & 8 & MLP & 0 & 89.4 & 86.2 & 87.8 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% source: uuv-rl-env (r30-appo-priv-fixes) docs/batch2_final256_summary.json
+\begin{table}[ht]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \caption{Paired tests against the privileged policy, floating objects. Goals: subgoals reached per episode. Interval: 95\,\% bootstrap interval of A $-$ B. S sonar, C camera, S+C sonar and camera, Priv.\ privileged; 8 and 64 latent dimensions.}
+  \label{tab:paired-floating}
+  \begin{tabular}{@{}llllllrrrll@{}}
+    \toprule
+    Scene & Policy A & Policy B & Seed & Ckpt. & Metric & A & B & A $-$ B & Interval & $p$ \\
+    \midrule
+    Floating & Priv. GRU & S GRU & 0 & Best & Success & 0.898 & 0.742 & $+0.156$ & $[+0.094, +0.223]$ & $< 0.0001$ \\
+     & Priv. GRU & S GRU & 0 & Best & Goals & 4.727 & 4.320 & $+0.406$ & $[+0.199, +0.613]$ & $< 0.0001$ \\
+     & Priv. GRU & S+C 8 GRU & 0 & Final & Success & 0.906 & 0.676 & $+0.230$ & $[+0.164, +0.297]$ & $< 0.0001$ \\
+     & Priv. GRU & S+C 8 GRU & 0 & Final & Goals & 4.820 & 4.113 & $+0.707$ & $[+0.512, +0.910]$ & $< 0.0001$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Claims:}
+\begin{itemize}
+  \item The privileged policy sets the upper bound: 0.898 best / 0.906 final, 4.73 / 4.82 subgoals per episode, 98\,\% of segments reached, 0.89--1.27 collisions per 100 segments.
+  \item The sonar-only policy (seed 0, best) meets the pre-registered target (success $\ge 0.72$, $\ge 4.2$ subgoals, $\ge 93$\,\% of segments): 0.742, 4.32 subgoals, 94.4\,\%, 5.29 collisions per 100 segments; that is 91.4\,\% of the privileged policy's subgoals per episode (best checkpoints).
+  \item The gap to the privileged policy is still significant: $+0.156$ success and $+0.41$ subgoals for the privileged policy ($p < 0.0001$).
+  \item Sonar + camera 8-dim met the target on validation but not on the locked test set: final 0.676 (GRU) and 0.703 (MLP), 4.11 subgoals each. Its best checkpoint loses 7.4\,\% of episodes by leaving the region.
+  \item Selecting checkpoints on 64 layouts is noisy; validation overstated some policies by 5--7 pp (Figure~\ref{fig:final-generalisation}), which is why the locked test set is reported.
+\end{itemize}
+
+\subsection{Recurrent memory}
+\label{sec:results-memory}
+Figure~\ref{fig:final-memory}: GRU vs MLP with the same inputs on the locked test sets (a), and the GRU policies with their hidden state reset during the episode, on the validation sets (b).
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/final256/legend_gru_mlp.pdf}\\[2pt]
+  \begin{subfigure}[t]{\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/final256/memory_gru_mlp.pdf}
+    \caption{GRU vs MLP, locked final test sets}
+  \end{subfigure}
+
+  \smallskip
+  \includegraphics[width=0.6\linewidth]{figures/final256/legend_reset.pdf}\\[2pt]
+  \begin{subfigure}[t]{\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/final256/memory_reset.pdf}
+    \caption{Change in success when the hidden state is reset, validation sets, best checkpoint}
+  \end{subfigure}
+  \caption[Recurrent memory]{Recurrent memory. (a) Success of matched GRU and MLP policies (seed 0); S sonar, C camera, 8 and 64 latent dimensions. (b) Change in success relative to an intact hidden state, when it is set to zero at random decisions (probability 0.014 per decision) or every 16 decisions (\SI{2.56}{\second}); $N = 256$ validation layouts.}
+  \label{fig:final-memory}
+\end{figure}
+
+Table~\ref{tab:paired-gru-mlp} gives the paired GRU vs MLP tests and Table~\ref{tab:memory-resets} the hidden-state resets.
+
+% source: uuv-rl-env (r30-appo-priv-fixes) docs/batch2_final256_summary.json
+\begin{table}[ht]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Paired tests of success, GRU vs MLP, locked final test sets. Interval: 95\,\% bootstrap interval of A $-$ B. S sonar, C camera, S+C sonar and camera, Priv.\ privileged; 8 and 64 latent dimensions.}
+  \label{tab:paired-gru-mlp}
+  \begin{tabular}{@{}lllllrrrll@{}}
+    \toprule
+    Scene & Policy A & Policy B & Seed & Ckpt. & A & B & A $-$ B & Interval & $p$ \\
+    \midrule
+    Walls, 3D & S+C 64 GRU & S+C 64 MLP & 0 & Best & 0.680 & 0.289 & $+0.391$ & $[+0.312, +0.465]$ & $< 0.0001$ \\
+     & S+C 64 GRU & S+C 64 MLP & 0 & Final & 0.762 & 0.316 & $+0.445$ & $[+0.379, +0.512]$ & $< 0.0001$ \\
+     & S+C 8 GRU & S+C 8 MLP & 0 & Best & 0.613 & 0.469 & $+0.145$ & $[+0.066, +0.223]$ & $= 0.0006$ \\
+     & S+C 8 GRU & S+C 8 MLP & 0 & Final & 0.578 & 0.531 & $+0.047$ & $[-0.027, +0.121]$ & $= 0.2432$ \\
+    \midrule
+    Floating & S GRU & S MLP & 0 & Best & 0.742 & 0.512 & $+0.230$ & $[+0.152, +0.309]$ & $< 0.0001$ \\
+     & S GRU & S MLP & 0 & Final & 0.672 & 0.625 & $+0.047$ & $[-0.031, +0.125]$ & $= 0.2610$ \\
+     & S+C 8 GRU & S+C 8 MLP & 0 & Best & 0.660 & 0.660 & $+0.000$ & $[-0.074, +0.074]$ & $= 1.0000$ \\
+     & S+C 8 GRU & S+C 8 MLP & 0 & Final & 0.676 & 0.703 & $-0.027$ & $[-0.098, +0.043]$ & $= 0.4742$ \\
+     & C 8 MLP & C 8 GRU & 0 & Best & 0.492 & 0.453 & $+0.039$ & $[-0.039, +0.117]$ & $= 0.3532$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% source: uuv-rl-env (r30-appo-priv-fixes) docs/batch2_plot_data/batch2_val_modes.json
+\begin{table}[ht]
+  \centering
+  \footnotesize
+  \caption{Success with the GRU hidden state intact and reset during the episode; validation sets, best checkpoint, $N = 256$.}
+  \label{tab:memory-resets}
+  \begin{tabular}{@{}llllccc@{}}
+    \toprule
+     & & & & \multicolumn{3}{c}{Hidden state} \\
+    \cmidrule(l){5-7}
+    Scene & Inputs & Latent & Seed & Intact & Random resets & Every 16 decisions \\
+    \midrule
+    Walls, 3D & Sonar + camera & 64 & 0 & 0.730 & 0.637 & 0.477 \\
+     & Sonar + camera & 64 & 1 & 0.445 & 0.473 & 0.371 \\
+     & Sonar + camera & 8 & 0 & 0.633 & 0.617 & 0.508 \\
+     & Sonar + camera & 8 & 1 & 0.285 & 0.313 & 0.273 \\
+     & Camera & 64 & 0 & 0.328 & 0.324 & 0.234 \\
+    \midrule
+    Floating objects & Sonar & -- & 0 & 0.734 & 0.719 & 0.711 \\
+     & Sonar & -- & 1 & 0.676 & 0.699 & 0.660 \\
+     & Sonar + camera & 8 & 0 & 0.711 & 0.660 & 0.574 \\
+     & Sonar + camera & 8 & 1 & 0.617 & 0.625 & 0.527 \\
+     & Sonar + camera & 64 & 0 & 0.531 & 0.516 & 0.477 \\
+     & Camera & 8 & 0 & 0.496 & 0.480 & 0.449 \\
+    \midrule
+    Pillars, 2D & Sonar & -- & 0 & 0.715 & 0.703 & 0.711 \\
+     & Sonar + camera & 8 & 0 & 0.707 & 0.707 & 0.715 \\
+     & Sonar + camera & 64 & 0 & 0.629 & 0.586 & 0.469 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Claims:}
+\begin{itemize}
+  \item Walls: memory is required. The GRU beats the MLP by 39.1 pp (best) and 44.5 pp (final) with the 64-dim latent ($p < 0.0001$), and by 14.5 pp on best with the 8-dim latent ($p = 0.0006$; final $+4.7$ pp, n.s.).
+  \item Floating, sonar only: the GRU beats the MLP by 23.0 pp on the best checkpoint ($p < 0.0001$); on the final checkpoint the difference is $+4.7$ pp (n.s., $p = 0.26$).
+  \item Floating, with the 8-dim camera latent: the MLP matches the GRU (sonar + camera: 0.660 / 0.703 vs 0.660 / 0.676, n.s.; camera alone: 0.492 / 0.496 vs 0.453 / 0.500, n.s.). The wide depth view removes much of what memory has to bridge in open clutter.
+  \item The trained GRUs do use their hidden state: resetting it every 16 decisions costs up to 25 pp on walls and 9--14 pp for sonar + camera 8-dim on floating objects; random resets cost less. The sonar-only and pillars policies barely change.
+  \item Distinguish two statements: (a) a trained GRU depends on its own hidden state (the reset drops), and (b) the task needs memory (GRU vs MLP). (b) holds on walls and for sonar alone on floating objects, not with the 8-dim depth latent in open clutter.
+\end{itemize}
+
+\subsection{Latent size: 64 vs 8 dimensions}
+\label{sec:results-latent}
+Figure~\ref{fig:final-latent}.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.5\linewidth]{figures/final256/legend_ckpt.pdf}\\[2pt]
+  \includegraphics[width=\linewidth]{figures/final256/latent_pruning.pdf}
+  \caption[Latent size, 64 vs 8 dimensions]{Success with all 64 latent dimensions of the depth encoder and with the 8 of highest KL, for matched policies on the locked final test sets. Solid line: best checkpoint; dashed: final. C camera, S+C sonar and camera; GRU unless marked MLP.}
+  \label{fig:final-latent}
+\end{figure}
+
+Table~\ref{tab:paired-latent} gives the paired tests.
+
+% source: uuv-rl-env (r30-appo-priv-fixes) docs/batch2_final256_summary.json
+\begin{table}[ht]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \caption{Paired tests, 8 vs 64 latent dimensions, locked final test sets. Goals: subgoals reached per episode. Interval: 95\,\% bootstrap interval of A $-$ B. S sonar, C camera, S+C sonar and camera, Priv.\ privileged; 8 and 64 latent dimensions.}
+  \label{tab:paired-latent}
+  \begin{tabular}{@{}llllllrrrll@{}}
+    \toprule
+    Scene & Policy A & Policy B & Seed & Ckpt. & Metric & A & B & A $-$ B & Interval & $p$ \\
+    \midrule
+    Walls, 3D & S+C 64 GRU & S+C 8 GRU & 0 & Best & Success & 0.680 & 0.613 & $+0.066$ & $[-0.008, +0.141]$ & $= 0.1010$ \\
+    \midrule
+    Floating & S+C 8 GRU & S+C 64 GRU & 0 & Best & Success & 0.660 & 0.566 & $+0.094$ & $[+0.016, +0.172]$ & $= 0.0236$ \\
+     & S+C 8 GRU & S+C 64 GRU & 0 & Final & Success & 0.676 & 0.613 & $+0.062$ & $[-0.016, +0.141]$ & $= 0.1282$ \\
+     & S+C 8 GRU & S+C 64 GRU & 0 & Best & Goals & 4.113 & 3.758 & $+0.355$ & $[+0.105, +0.609]$ & $= 0.0072$ \\
+     & C 8 GRU & C 64 GRU & 0 & Best & Success & 0.453 & 0.316 & $+0.137$ & $[+0.062, +0.211]$ & $= 0.0006$ \\
+     & C 8 GRU & C 64 GRU & 0 & Final & Success & 0.500 & 0.359 & $+0.141$ & $[+0.062, +0.215]$ & $= 0.0004$ \\
+    \midrule
+    Pillars, 2D & S+C 8 GRU & S+C 64 GRU & 0 & Best & Success & 0.730 & 0.617 & $+0.113$ & $[+0.047, +0.180]$ & $= 0.0012$ \\
+     & S+C 8 GRU & S+C 64 GRU & 0 & Final & Success & 0.707 & 0.680 & $+0.027$ & $[-0.035, +0.090]$ & $= 0.4286$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Claims:}
+\begin{itemize}
+  \item Keeping the 8 latent dimensions with the highest KL improves success in 6 of 8 matched pairs on the best checkpoint, by 9--18 pp where significant: camera alone on floating $+13.7$ / $+14.1$ pp ($p \le 0.0006$); sonar + camera on floating $+9.4$ pp best ($p = 0.024$); sonar + camera on pillars $+11.3$ pp best ($p = 0.0012$); walls MLP $+18.0$ / $+21.5$ pp; camera alone on walls $+10$ pp best.
+  \item The low-KL dimensions are close to posterior collapse; with plain concatenation they add noise to the policy input.
+  \item Pruning lifts the camera-only policy from 0.32--0.36 to 0.45--0.50 on floating objects.
+  \item Exception: the walls GRU with sonar + camera does better with all 64 dimensions (seed 0: 0.680 / 0.762 vs 0.613 / 0.578; best $+6.6$ pp, n.s., $p = 0.10$). Fine detail of the wall faces beyond the top 8 dimensions may help there.
+\end{itemize}
+
+\subsection{Training stability}
+\label{sec:results-training}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/final256/legend_train_a.pdf}\\
+  \includegraphics[width=0.95\linewidth]{figures/final256/legend_train_b.pdf}\\[2pt]
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/final256/train_entropy.pdf}
+    \caption{Policy entropy}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/final256/train_eval.pdf}
+    \caption{In-training evaluation}
+  \end{subfigure}
+  \caption[Training stability]{Training of a selection of policies, and the privileged policy before the PPO fixes (R29). Entropy smoothed over 30 iterations; evaluation every 100 iterations on the 64 selection layouts.}
+  \label{fig:final-training}
+\end{figure}
+
+\paragraph{Claims:}
+\begin{itemize}
+  \item With the PPO fixes (entropy gradient through the reparameterised sample, cosine learning-rate schedule, bootstrapping at the time limit, orientation-aware privileged critic input) no run collapses late in training; entropy stays between about $-2.5$ and $+1.8$ nats over 1500 iterations (Figure~\ref{fig:final-training}).
+  \item Before the fixes (R29) the privileged policy's entropy falls steadily to about $-13$ nats.
+  \item The final checkpoint matches or beats the best checkpoint for 19 of the 26 policies on the locked test sets.
+\end{itemize}
+
+\subsection{Validation vs final test, and sensor noise}
+\label{sec:results-generalisation}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.6\linewidth]{figures/final256/legend_scenes.pdf}\\[2pt]
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/final256/val_vs_final.pdf}
+    \caption{Validation vs locked final test}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/final256/sensor_noise.pdf}
+    \caption{Sensor noise, validation, GRU, best checkpoint}
+  \end{subfigure}
+  \caption[Validation vs final test, and sensor noise]{(a) Success on the validation set against the locked final test set, every policy and checkpoint (74 passes). (b) Success without and with sensor noise at test time (policies trained without noise). Shaded band: $\pm 5$ pp.}
+  \label{fig:final-generalisation}
+\end{figure}
+
+\paragraph{Claims:}
+\begin{itemize}
+  \item Validation and locked test agree within $\pm 5$ pp for 55 of the 74 passes and within 8 pp for all. Largest drops, all floating objects, final checkpoint: camera 8-dim MLP and sonar seed 1 ($-7.4$ pp), sonar + camera 8-dim seed 1 ($-7.0$ pp) and seed 0 ($-6.6$ pp). Largest gains: walls camera 8-dim best ($+7.8$ pp), walls sonar seed 0 planar final ($+7.4$ pp), pillars sonar + camera 64-dim final ($+7.0$ pp).
+  \item No sign of overfitting to the validation sets overall, but floating-object policies with the camera lose a few points on the new layouts.
+  \item Zero-shot sensor noise (not seen in training) changes validation success by at most about 6 pp.
+\end{itemize}
+
+\subsection{Notes for the discussion}
+\begin{itemize}
+  \item Most MLP, pillars and camera-only policies have one seed; pairs have two. All intervals are over layouts, not seeds: state this in the figure captions.
+  \item Some checkpoints still leave the allowed region in 4.7--7.4\,\% of episodes (floating: sonar + camera 8-dim seed 0 best, sonar seed 0 final, camera 64-dim best; all three pillars policies, best); boundary handling can be tightened.
+  \item Simulation only: noiseless training, Warp ray-cast sonar and depth, frozen encoders (D002, D002D005). Hydrodynamic and acoustic (multipath) sim-to-real effects are untested.
+  \item Residual collisions by sonar visibility (best checkpoint): pillars 70--76\,\% of collisions with the obstacle in the sonar fan; floating objects with sonar 56--59\,\% seen and then lost, 13--17\,\% never seen; walls 21--52\,\% never seen (the obstacle edge above or below the fan).
+\end{itemize}
+
+
+% Place all Results figures before the Discussion.
 \clearpage
+

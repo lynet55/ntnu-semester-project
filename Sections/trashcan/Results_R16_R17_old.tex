@@ -1,0 +1,313 @@
+% !TEX root = ../main.tex
+% Figures: uuv-rl-env (appo-gru-envs) scripts/plot_report_results.py --out <this repo>/figures
+% Numbers: summary.json of the fixed-set evaluations (experiments/eval/gru_memory/<run>/<mode>/),
+% metrics.jsonl of the training runs; the run IDs are in the comments above each table.
+\section{Results}
+\label{sec:results}
+
+\subsection{Sonar and camera, single goal}
+\label{sec:results-sensors}
+% R16_{pil,flt}_dims8 (26383325/26) vs the sonar-only control R14_{pil,flt}_zero (26381575/79).
+% Diagnostic evals: R16_pil_dims8_26406371, R16_flt_dims8_26406372, R14_pil_zero_26406373,
+% R14_flt_zero_26406374 (64 fixed layouts, deterministic, checkpoints @600/@900 and @900/@900).
+Table~\ref{tab:r16} and Figure~\ref{fig:r16} compare the policy with sonar and the eight latent dimensions of the camera to the same policy with the latent set to zero, on one start and one goal per episode (Section~\ref{sec:evaluation}).
+
+\begin{figure}[ht]
+  \centering
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r16_sensors/success.pdf}
+    \caption{Success rate}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r16_sensors/collision.pdf}
+    \caption{Collision rate}
+  \end{subfigure}
+
+  \smallskip
+  \includegraphics[width=0.85\linewidth]{figures/r16_sensors/legend_visibility.pdf}\\[2pt]
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r16_sensors/visibility.pdf}
+    \caption{Collisions by sonar visibility}
+  \end{subfigure}
+  \caption{Single-goal evaluation of the best checkpoints, 64 layouts per scene. S+C: sonar and camera; S: sonar only.}
+  \label{fig:r16}
+\end{figure}
+
+\begin{table}[ht]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \caption{Single goal. Training columns: success on the evaluation set (best checkpoint and iteration 900), and training success and collision rate averaged over iterations 800--999. Evaluation columns: the best checkpoint on 64 layouts; the collision shares are fractions of the $n$ collisions.}
+  \label{tab:r16}
+  \begin{tabular}{@{}llrrrrrrrrrr@{}}
+    \toprule
+    & & \multicolumn{4}{c}{Training} & \multicolumn{6}{c}{Evaluation, best checkpoint} \\
+    \cmidrule(lr){3-6}\cmidrule(l){7-12}
+    Scene & Input & Best & @900 & Succ. & Coll. & Succ. & Coll. & $n$ & In fan & Lost & Never \\
+    \midrule
+    2D & Sonar + camera & \textbf{0.94} & 0.91 & \textbf{0.77} & \textbf{0.11} & \textbf{0.92} & 0.08 & 5 & 1.00 & 0.00 & 0.00 \\
+       & Sonar          & 0.92 & \textbf{0.92} & 0.75 & 0.20 & \textbf{0.92} & \textbf{0.05} & 3 & 1.00 & 0.00 & 0.00 \\
+    \midrule
+    3D & Sonar + camera & \textbf{0.81} & \textbf{0.81} & \textbf{0.75} & \textbf{0.19} & \textbf{0.86} & \textbf{0.14} & 9 & 0.33 & 0.33 & 0.33 \\
+       & Sonar          & 0.78 & 0.78 & 0.63 & 0.28 & 0.81 & 0.16 & 10 & 0.50 & 0.40 & 0.10 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{todolist}
+  \item The sonar-only control (R14, latent zeroed) was trained with 64 decisions $\times$ 32 steps per iteration, the sonar + camera policy (R16) with 64 $\times$ 64 (saved \texttt{config.yaml} of both runs). Mention, or rerun the control at 64 $\times$ 64.
+\end{todolist}
+
+\subsection{Subgoal sequences: sensors and architecture}
+\label{sec:results-sequences}
+% R17 (appo-gru-envs 40f8c45): eval jobs 26402580/82/84/86/88/90, policy_best.pt, memory intact.
+Figure~\ref{fig:r17} and Table~\ref{tab:r17} give the results on the five-goal sequences of Section~\ref{sec:evaluation} with the memory intact, and Figures~\ref{fig:r17-paths-flt} and~\ref{fig:r17-paths-pil} show example paths.
+
+\begin{figure}[ht]
+  \centering
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r17_sensors/goals_flt.pdf}
+    \caption{3D floating objects}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r17_sensors/full_flt.pdf}
+    \caption{3D floating objects}
+  \end{subfigure}
+
+  \smallskip
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=0.62\linewidth]{figures/r17_sensors/goals_pil.pdf}
+    \caption{2D pillars}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=0.62\linewidth]{figures/r17_sensors/full_pil.pdf}
+    \caption{2D pillars}
+  \end{subfigure}
+  \caption{Subgoals reached per episode (left) and share of episodes that reach all five (right), memory intact. Inputs: S+C sonar and camera, S sonar, C camera.}
+  \label{fig:r17}
+\end{figure}
+
+\begin{figure}[ht]
+  \centering
+  \begin{subfigure}[t]{0.62\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r17_sensors/segcoll_flt.pdf}
+    \caption{3D floating objects}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.36\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r17_sensors/segcoll_pil.pdf}
+    \caption{2D pillars}
+  \end{subfigure}
+
+  \smallskip
+  \begin{subfigure}[t]{0.62\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r17_sensors/turntime_flt.pdf}
+    \caption{3D floating objects}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.36\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r17_sensors/turntime_pil.pdf}
+    \caption{2D pillars}
+  \end{subfigure}
+
+  \smallskip
+  \includegraphics[width=0.85\linewidth]{figures/r17_sensors/legend_visibility.pdf}\\[2pt]
+  \begin{subfigure}[t]{0.6\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r17_sensors/visibility.pdf}
+    \caption{Collisions by sonar visibility}
+  \end{subfigure}
+  \caption{Collisions per segment type (a, b), median time to complete a turn (c, d), and all collisions split by what the sonar saw of the obstacle (e). In (a)--(d), S+C, S and C are GRU policies with sonar and camera, sonar, and camera; in (b) and (d) both policies use sonar and camera.}
+  \label{fig:r17-collisions}
+\end{figure}
+
+% Paths: uuv-rl-env (appo-gru-envs) scripts/dump_paths.py, jobs 26410514-18, policy_best.pt,
+% layouts 0-3 of the seq64 sets. Separate rollouts with the training sensor noise on: outcomes can
+% differ from the 64-layout evaluation on the same layout.
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/r17_paths/legend_flt.pdf}\\[2pt]
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r17_paths/flt_0.pdf}
+    \caption{Layout 0}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r17_paths/flt_1.pdf}
+    \caption{Layout 1}
+  \end{subfigure}
+
+  \smallskip
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r17_paths/flt_2.pdf}
+    \caption{Layout 2}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r17_paths/flt_3.pdf}
+    \caption{Layout 3}
+  \end{subfigure}
+  \caption{Paths of the R17 policies on the first four layouts of the 3D floating-objects sequence set, from above. A cross marks a collision.}
+  \label{fig:r17-paths-flt}
+\end{figure}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.78\linewidth]{figures/r17_paths/legend_pil.pdf}\\[2pt]
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r17_paths/pil_0.pdf}
+    \caption{Layout 0}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r17_paths/pil_1.pdf}
+    \caption{Layout 1}
+  \end{subfigure}
+
+  \smallskip
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r17_paths/pil_2.pdf}
+    \caption{Layout 2}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/r17_paths/pil_3.pdf}
+    \caption{Layout 3}
+  \end{subfigure}
+  \caption{Paths of the R17 policies on the first four layouts of the 2D pillars sequence set, from above. A cross marks a collision.}
+  \label{fig:r17-paths-pil}
+\end{figure}
+
+\begin{table}[ht]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Five-goal sequences, memory intact, 64 layouts per scene. Collisions per segment are collisions divided by the segments of that type attempted; times are medians over the reached segments; the collision shares are fractions of all collisions.}
+  \label{tab:r17}
+  \begin{tabular}{@{}lrrrrrrrrrrr@{}}
+    \toprule
+    & & & & \multicolumn{3}{c}{Coll.\ per segment} & \multicolumn{2}{c}{Time (\si{\second})} & \multicolumn{3}{c}{Collision share} \\
+    \cmidrule(lr){5-7}\cmidrule(lr){8-9}\cmidrule(l){10-12}
+    Policy & Goals & All 5 & Coll. & Long & H-turn & V-turn & H-turn & V-turn & In fan & Lost & Never \\
+    \midrule
+    \multicolumn{12}{@{}l}{\emph{3D floating objects}} \\
+    GRU, sonar + camera & 3.02 & 0.30 & 0.62 & 0.21 & 0.11 & \textbf{0.15} & 7.0 & 6.9 & 0.45 & 0.42 & 0.12 \\
+    GRU, sonar & \textbf{3.66} & \textbf{0.50} & \textbf{0.50} & \textbf{0.12} & \textbf{0.03} & 0.17 & \textbf{6.1} & \textbf{6.2} & 0.34 & 0.56 & 0.09 \\
+    GRU, camera & 3.02 & 0.31 & 0.66 & 0.25 & 0.07 & \textbf{0.15} & 7.5 & 7.0 & 0.43 & 0.45 & 0.12 \\
+    MLP, sonar + camera & 2.34 & 0.19 & 0.78 & 0.33 & 0.15 & 0.19 & 6.9 & 7.2 & 0.54 & 0.36 & 0.10 \\
+    \midrule
+    \multicolumn{12}{@{}l}{\emph{2D pillars}} \\
+    GRU, sonar + camera & \textbf{3.80} & \textbf{0.42} & \textbf{0.55} & 0.16 & \textbf{0.10} & -- & 7.8 & -- & 0.89 & 0.11 & 0.00 \\
+    MLP, sonar + camera & 3.61 & 0.38 & 0.58 & \textbf{0.15} & 0.12 & -- & \textbf{7.4} & -- & 0.89 & 0.11 & 0.00 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Memory ablation}
+\label{sec:results-memory}
+% R17: same eval jobs, modes none / goal_switch / every_16.
+% Phase 1 (gru-memory 83b455f, policy_final.pt): pil_gru_26399907, pil_mlp_26400777,
+% flt_gru_26399908, flt_mlp_26400778.
+The GRU policies were evaluated again with the hidden state reset at every goal switch and every 16 decisions (Section~\ref{sec:evaluation}). Figure~\ref{fig:memory} and Table~\ref{tab:memory} give the R17 policies, Figure~\ref{fig:memory-ph1} and Table~\ref{tab:memory-ph1} the phase 1 policies.
+
+\begin{figure}[ht]
+  \centering
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/memory_ablation/r17_goals.pdf}
+    \caption{Subgoals reached}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/memory_ablation/r17_full.pdf}
+    \caption{All five subgoals reached}
+  \end{subfigure}
+
+  \smallskip
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/memory_ablation/r17_turnv.pdf}
+    \caption{Vertical turns, 3D floating objects}
+  \end{subfigure}
+  \caption{GRU policies of R17 with the hidden state intact (I), reset at every goal switch (G) and reset periodically every \SI{2.56}{\second} (P). Groups: scene and inputs (S+C sonar and camera, S sonar, C camera). Dashed: the MLP with sonar and camera.}
+  \label{fig:memory}
+\end{figure}
+
+\begin{figure}[ht]
+  \centering
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=0.75\linewidth]{figures/memory_ablation/ph1_stl_pil.pdf}
+    \caption{2D pillars}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=0.75\linewidth]{figures/memory_ablation/ph1_turnv_flt.pdf}
+    \caption{3D floating objects}
+  \end{subfigure}
+
+  \smallskip
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=0.75\linewidth]{figures/memory_ablation/ph1_goals_pil.pdf}
+    \caption{2D pillars}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=0.75\linewidth]{figures/memory_ablation/ph1_goals_flt.pdf}
+    \caption{3D floating objects}
+  \end{subfigure}
+  \caption{Phase 1 policies (sonar only): share of collisions with an obstacle seen and then lost (a), collisions per vertical turn (b) and subgoals reached (c, d). GRU with the hidden state intact (I), reset at goal switches (G) and every \SI{2.56}{\second} (P), and the MLP.}
+  \label{fig:memory-ph1}
+\end{figure}
+
+\begin{table}[ht]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Memory ablation of the R17 GRU policies. Lost: share of collisions with an obstacle seen in the last \SI{10}{\second} (and in the last \SI{2}{\second}).}
+  \label{tab:memory}
+  \begin{tabular}{@{}lrrrrrrrrrr@{}}
+    \toprule
+    & & & & \multicolumn{3}{c}{Coll.\ per segment} & \multicolumn{2}{c}{Time (\si{\second})} & \multicolumn{2}{c}{Lost} \\
+    \cmidrule(lr){5-7}\cmidrule(lr){8-9}\cmidrule(l){10-11}
+    Memory & Goals & All 5 & Coll. & Long & H-turn & V-turn & H-turn & V-turn & \SI{10}{\second} & \SI{2}{\second} \\
+    \midrule
+    \multicolumn{11}{@{}l}{\emph{3D, GRU, sonar + camera}} \\
+    Intact & \textbf{3.02} & \textbf{0.30} & \textbf{0.62} & \textbf{0.21} & 0.11 & \textbf{0.15} & 7.0 & 6.9 & 0.42 & 0.17 \\
+    Reset at goal & 2.92 & 0.27 & 0.67 & 0.24 & 0.07 & 0.19 & \textbf{6.7} & \textbf{6.7} & \textbf{0.40} & \textbf{0.16} \\
+    Reset every \SI{2.56}{\second} & 2.73 & 0.25 & 0.70 & 0.27 & \textbf{0.06} & 0.20 & \textbf{6.7} & 6.9 & \textbf{0.40} & 0.20 \\
+    \midrule
+    \multicolumn{11}{@{}l}{\emph{3D, GRU, sonar}} \\
+    Intact & 3.66 & 0.50 & 0.50 & \textbf{0.12} & 0.03 & 0.17 & 6.1 & 6.2 & 0.56 & 0.25 \\
+    Reset at goal & 3.55 & 0.48 & 0.50 & 0.18 & \textbf{0.02} & 0.12 & \textbf{5.9} & \textbf{5.9} & \textbf{0.41} & \textbf{0.16} \\
+    Reset every \SI{2.56}{\second} & \textbf{3.80} & \textbf{0.58} & \textbf{0.42} & 0.13 & 0.05 & \textbf{0.09} & 6.2 & 6.4 & 0.67 & 0.30 \\
+    \midrule
+    \multicolumn{11}{@{}l}{\emph{3D, GRU, camera}} \\
+    Intact & \textbf{3.02} & \textbf{0.31} & \textbf{0.66} & \textbf{0.25} & 0.07 & \textbf{0.15} & 7.5 & \textbf{7.0} & 0.45 & 0.26 \\
+    Reset at goal & 2.92 & 0.27 & 0.72 & 0.28 & \textbf{0.06} & 0.18 & \textbf{7.0} & 7.2 & \textbf{0.37} & 0.24 \\
+    Reset every \SI{2.56}{\second} & 2.81 & 0.19 & 0.80 & 0.26 & 0.09 & 0.25 & \textbf{7.0} & 7.4 & \textbf{0.37} & \textbf{0.16} \\
+    \midrule
+    \multicolumn{11}{@{}l}{\emph{2D, GRU, sonar + camera}} \\
+    Intact & 3.80 & \textbf{0.42} & 0.55 & 0.16 & 0.10 & -- & \textbf{7.8} & -- & 0.11 & 0.03 \\
+    Reset at goal & \textbf{3.86} & \textbf{0.42} & \textbf{0.53} & \textbf{0.13} & 0.11 & -- & \textbf{7.8} & -- & 0.15 & 0.06 \\
+    Reset every \SI{2.56}{\second} & 3.39 & 0.34 & \textbf{0.53} & 0.18 & \textbf{0.09} & -- & 8.5 & -- & \textbf{0.09} & \textbf{0.00} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[ht]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Memory ablation of the phase 1 policies (sonar only, final checkpoint). Columns as in Table~\ref{tab:memory}.}
+  \label{tab:memory-ph1}
+  \begin{tabular}{@{}lrrrrrrrrrr@{}}
+    \toprule
+    & & & & \multicolumn{3}{c}{Coll.\ per segment} & \multicolumn{2}{c}{Time (\si{\second})} & \multicolumn{2}{c}{Lost} \\
+    \cmidrule(lr){5-7}\cmidrule(lr){8-9}\cmidrule(l){10-11}
+    Policy & Goals & All 5 & Coll. & Long & H-turn & V-turn & H-turn & V-turn & \SI{10}{\second} & \SI{2}{\second} \\
+    \midrule
+    \multicolumn{11}{@{}l}{\emph{3D floating objects}} \\
+    GRU, intact & 3.05 & \textbf{0.33} & \textbf{0.66} & 0.22 & 0.09 & \textbf{0.17} & \textbf{5.6} & 6.1 & 0.45 & \textbf{0.17} \\
+    GRU, reset at goal & \textbf{3.09} & \textbf{0.33} & \textbf{0.66} & 0.21 & 0.07 & 0.20 & 5.9 & 5.9 & 0.43 & 0.36 \\
+    GRU, reset every \SI{2.56}{\second} & 3.08 & \textbf{0.33} & 0.67 & \textbf{0.17} & 0.07 & 0.27 & 5.8 & \textbf{5.8} & \textbf{0.37} & 0.19 \\
+    MLP & 2.53 & 0.22 & 0.70 & 0.27 & \textbf{0.06} & 0.25 & 6.2 & 6.9 & 0.42 & 0.29 \\
+    \midrule
+    \multicolumn{11}{@{}l}{\emph{2D pillars}} \\
+    GRU, intact & 3.14 & 0.36 & 0.64 & 0.23 & 0.12 & -- & 5.4 & -- & \textbf{0.02} & \textbf{0.02} \\
+    GRU, reset at goal & 3.17 & 0.34 & 0.66 & 0.22 & 0.13 & -- & \textbf{5.3} & -- & 0.12 & 0.07 \\
+    GRU, reset every \SI{2.56}{\second} & 2.97 & 0.33 & 0.67 & 0.24 & 0.14 & -- & 5.6 & -- & 0.14 & 0.07 \\
+    MLP & \textbf{3.45} & \textbf{0.42} & \textbf{0.48} & \textbf{0.19} & \textbf{0.06} & -- & 7.0 & -- & 0.19 & 0.10 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% Place all Results figures before the Discussion.
+\clearpage
