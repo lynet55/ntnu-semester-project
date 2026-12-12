@@ -1,10 +1,26 @@
 % !TEX root = ../main.tex
 \section{Discussion}
 \label{sec:discussion}
-% TODO: skeleton (new section from restructure)
 
 \subsection{Interpretation of results}
+\begin{todolist}
+  \item \textbf{RQ1, walls (offset windows)} (Tables~\ref{tab:results-walls}, \ref{tab:paired-sensors}): Sonar fails (0.000--0.012, 84--92\,\% time limits); camera reaches 0.328--0.473; S+C 64-dim s0 reaches 0.680 best / 0.762 final ($+35$ pp over camera, $p < 0.0001$; 8-dim $+18.4 / +14.5$ pp, $p \le 0.0002$). $\rightarrow$ Fusion is essential under vertical occlusion: camera finds the opening, sonar clears wall faces.
+  \item \textbf{RQ1, suspended 3D clutter} (Tables~\ref{tab:results-floating}, \ref{tab:results-floating-segments}, \ref{tab:paired-sensors}): Sonar alone is best overall (0.742 best, 4.32 goals); S+C 8-dim reaches 0.660 / 0.676 ($-8.2$ pp best, $p = 0.030$; $+0.4$ pp final, n.s.), beats camera alone ($+20.7 / +17.6$ pp, $p < 0.0001$), and has best non-priv vertical-turn reach (95.9\,\% vs 91.5\,\% final). $\rightarrow$ No overall fusion gain in open 3D clutter where horizontal paths exist, though depth helps vertical turns.
+  \item \textbf{RQ1, vertical pillars} (Tables~\ref{tab:results-pillars}, \ref{tab:paired-sensors}): Sonar alone is best (0.746 / 0.801, 3.05 coll/100 seg); S+C 8-dim ties on best (0.730, n.s.) and trails on final (0.707, $-9.4$ pp, $p = 0.0004$). $\rightarrow$ No benefit from camera when sonar already observes all planar obstacle geometry.
+  \item \textbf{RQ2, recurrent memory} (Tables~\ref{tab:paired-gru-mlp}, \ref{tab:results-walls}, \ref{tab:results-floating}): GRU beats MLP on walls ($+39.1 / +44.5$ pp for 64-dim, $p < 0.0001$; $+14.5$ pp best for 8-dim, $p = 0.0006$) and on 3D clutter sonar-only ($+23.0$ pp best, $p < 0.0001$); MLP matches GRU on 3D clutter with 8-dim depth (S+C: 0.660/0.703 vs 0.660/0.676, n.s.; C: 0.492 vs 0.453, n.s.). $\rightarrow$ Memory is strictly needed when geometry leaves the FOV (walls, sonar-only), not in open clutter with depth.
+  \item \textbf{Privileged upper bound} (Tables~\ref{tab:results-floating}, \ref{tab:paired-floating}): Privileged reaches 0.898 / 0.906 (4.73 / 4.82 goals, 98\,\% seg); sonar s0 best clears target (0.742, 4.32 goals, 94.4\,\% seg = 91.4\,\% of teacher goals), gap remains ($+0.156$ succ, $p < 0.0001$). $\rightarrow$ High multi-goal throughput is reachable with onboard sensors; remaining gap is partial observability.
+  \item \textbf{Latent pruning, 8 vs 64 dims} (Table~\ref{tab:paired-latent}): Top-8 KL improves best success on 3D clutter ($+9.4$ pp S+C, $+13.7$ pp C) and vertical pillars ($+11.3$ pp S+C), all $p \le 0.024$; exception is walls S+C GRU where 64-dim trends higher (0.680/0.762 vs 0.613/0.578, n.s.). $\rightarrow$ Dropping collapsed VAE dims reduces concat noise in clutter; full latent may still aid dense wall faces.
+\end{todolist}
 
 \subsection{Limitations}
+\begin{todolist}
+  \item High seed variance on walls (s1 trails s0 by 20--35 pp due to time limits on vertical dives, not collisions).
+  \item Single-seed coverage on secondary/MLP/pillars arms ($n = 1\text{--}2$); intervals reflect layout sampling ($N = 256$), not seed variance.
+  \item Residual out-of-tank terminations (4.7--7.4\,\% on a few checkpoints) and 64-layout checkpoint selection noise.
+\end{todolist}
 
 \subsection{Sim-to-real considerations}
+\begin{todolist}
+  \item Noiseless training, Warp ray-cast sonar/depth, frozen VAE encoders (D002, D002D005).
+  \item Unmodelled underwater effects: turbidity/scattering, acoustic multipath, currents, sensor latency/async rates.
+\end{todolist}

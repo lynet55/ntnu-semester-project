@@ -39,7 +39,7 @@ To address the research questions, a navigation policy is proposed that guides a
 
 \subsection{Problem formulation}
 \label{sec:problem}
-Navigation is posed as a partially observable stochastic control problem in cluttered underwater environments: 2D pillars, 3D floating objects, and walls with vertically displaced windows (Figure~\ref{fig:problem-scenes}). The environment state $\mathbf{s}_t$ evolves with the action $\mathbf{a}_t$, and the policy only receives an observation $o_t$ of it,
+Navigation is posed as a partially observable stochastic control problem in three 3D cluttered underwater environments (all using the full 3D BlueROV2 vehicle): \emph{vertical pillars} (full-height columns whose obstacle geometry is depth-invariant), \emph{suspended 3D clutter} (static geometric primitives suspended throughout the water column), and \emph{walls} with vertically offset windows (Figure~\ref{fig:problem-scenes}). The environment state $\mathbf{s}_t$ evolves with the action $\mathbf{a}_t$, and the policy only receives an observation $o_t$ of it,
 \begin{beqn}
   \mathbf{s}_{t+1} \sim \mathcal{P}(\mathbf{s}_{t+1} \mid \mathbf{s}_t, \mathbf{a}_t), \qquad
   o_t \sim p(o_t \mid \mathbf{s}_t), \qquad
@@ -75,17 +75,17 @@ in \si{\metre\per\second} for surge, sway and heave and \si{\radian\per\second} 
   \smallskip
   \begin{subfigure}[t]{0.32\linewidth}\centering
     \includegraphics[width=\linewidth]{figures/scenes_3d_nopath/pil_3d.pdf}
-    \caption{2D pillars}
+    \caption{Vertical pillars}
   \end{subfigure}\hfill
   \begin{subfigure}[t]{0.32\linewidth}\centering
     \includegraphics[width=\linewidth]{figures/scenes_3d_nopath/flt_3d.pdf}
-    \caption{3D floating objects}
+    \caption{Suspended 3D clutter}
   \end{subfigure}\hfill
   \begin{subfigure}[t]{0.32\linewidth}\centering
     \includegraphics[width=\linewidth]{figures/scenes_3d_nopath/wal_3d.pdf}
-    \caption{Walls}
+    \caption{Walls (offset windows)}
   \end{subfigure}
-  \caption[The three obstacle environments]{The three obstacle environments. Top row: renders in MarineGym; bottom row: one layout of each, with the vehicle (blue box) at the start: (a) planar pillars across the whole water column, which the planar sonar sees completely; (b) 3D floating objects, which need vertical as well as horizontal avoidance; (c) walls across the whole arena, each passable only through one window above or below the previous one, which the planar sonar sees as a solid wall. Vertical axis stretched 2 times in (a) and (b), not in (c) (\SI{8}{\metre} water column).}
+  \caption[The three obstacle environments]{The three obstacle environments (all full 3D arenas). Top row: renders in MarineGym; bottom row: one layout of each, with the vehicle (blue box) at the start: (a) vertical pillars spanning the whole water column (depth-invariant obstacle geometry), which the planar sonar sees completely; (b) suspended 3D clutter (static mid-water primitives), which requires vertical as well as horizontal avoidance; (c) walls across the whole arena, each passable only through one vertically offset window above or below the previous one, which the planar sonar sees as a solid wall. Vertical axis stretched 2 times in (a) and (b), not in (c) (\SI{8}{\metre} water column).}
   \label{fig:problem-scenes}
 \end{figure}
 
@@ -149,13 +149,13 @@ where $\mathcal{K}$ is the set of the eight kept dimensions, $\bar{\boldsymbol{\
 
 The privileged critic input $\mathbf{s}^{\mathrm{priv}}_t$ describes the obstacles around the vehicle with their orientation. For each of the eight nearest objects it gives the offset to the closest point on the object's surface and the outward surface normal there, both in $\{b\}$, so that the critic knows where the surface of a long, rotated rod or plate lies and in which direction the vehicle can move away from it, rather than only the position of the object's centre. All features are scaled to about $[-1, 1]$.
 
-As an upper bound for the policies with onboard sensors, one \emph{privileged policy} is also trained in the floating-objects scene, whose actor receives $\mathbf{s}^{\mathrm{priv}}_t$ in addition to $\mathbf{x}_t$ (without the 30 dimensions that would repeat $\mathbf{x}_t$, so 184 inputs). It sees every obstacle around it at all times and is not deployable.
+As an upper bound for the policies with onboard sensors, one \emph{privileged policy} is also trained in the suspended 3D clutter scene, whose actor receives $\mathbf{s}^{\mathrm{priv}}_t$ in addition to $\mathbf{x}_t$ (without the 30 dimensions that would repeat $\mathbf{x}_t$, so 184 inputs). It sees every obstacle around it at all times and is not deployable.
 
 \subsection{Depth encoder}
 \label{sec:depth-encoder}
 To compress the $72 \times 128$ depth image into a compact, collision-aware representation before policy learning, we adopt the Deep Collision Encoder (DCE) variational autoencoder pipeline (Section~\ref{sec:rw-representation}). Training data are collected in the obstacle scenes of Section~\ref{sec:problem} (Figure~\ref{fig:problem-scenes}). Depth images are rendered and sampled in the simulation environment described in Section~\ref{sec:env} using the emulated depth camera specified in Section~\ref{sec:sonar-emulation}. Two encoders with the same architecture and training recipe are used, one per group of scenes:
 \begin{itemize}
-  \item the \emph{pillars and floating-objects encoder}, trained on images of those two scenes and used by every camera policy in them;
+  \item the \emph{vertical-pillars and suspended 3D clutter encoder}, trained on images of those two scenes and used by every camera policy in them;
   \item the \emph{walls encoder}, trained on the same images plus images of the walls scene and used by every camera policy in the walls scene.
 \end{itemize}
 The walls encoder adds 40\,064 images of the walls scene, sampled the same way (random poses), so that it has seen deep water and close views of walls and windows. About a fifth of the walls images look at a wall from so close that they have too few edges for a collision image and are left out (Figure~\ref{fig:dataset-split} and Table~\ref{tab:dataset-split}).
@@ -279,7 +279,7 @@ Three changes to the PPO implementation were needed for stable training, after e
 \end{itemize}
 The privileged critic input was also made orientation-aware (Section~\ref{sec:policy-input}). Figure~\ref{fig:final-training} shows the resulting training curves.
 
-Table~\ref{tab:training-runs} lists the trained policies. Each compares inputs, latent size or actor type with everything else fixed; the main comparisons have two seeds, the others one. The sonar-only and privileged policies of the floating-objects scene (seed 0) are the two runs that verified the fixes, with the same configuration.
+Table~\ref{tab:training-runs} lists the trained policies. Each compares inputs, latent size or actor type with everything else fixed; the main comparisons have two seeds, the others one. The sonar-only and privileged policies of the suspended 3D clutter scene (seed 0) are the two runs that verified the fixes, with the same configuration.
 
 \begin{table}[ht]
   \centering
@@ -324,14 +324,14 @@ Table~\ref{tab:training-runs} lists the trained policies. Each compares inputs, 
                       & Sonar + camera  & 64; 8  & GRU & 2; 2 \\
                       & Sonar + camera  & 64; 8  & MLP & 1; 1 \\
     \midrule
-    Floating objects  & Privileged      & --     & GRU & 1 \\
+    Suspended 3D clutter & Privileged   & --     & GRU & 1 \\
                       & Sonar           & --     & GRU; MLP & 2; 1 \\
                       & Camera          & 64; 8  & GRU & 1; 1 \\
                       & Camera          & 8      & MLP & 1 \\
                       & Sonar + camera  & 64; 8  & GRU & 2; 2 \\
                       & Sonar + camera  & 8      & MLP & 1 \\
     \midrule
-    Pillars           & Sonar           & --     & GRU & 1 \\
+    Vertical pillars  & Sonar           & --     & GRU & 1 \\
                       & Sonar + camera  & 64; 8  & GRU & 1; 1 \\
     \bottomrule
   \end{tabular}
@@ -343,7 +343,7 @@ Table~\ref{tab:training-runs} lists the trained policies. Each compares inputs, 
 % (generators.py), curriculum overrides in cluster/relu/batch2_run.sh
 Each training environment has its own difficulty level $\ell \in \{0, 1, \dots, 10\}$, starting at 0; a new layout is generated at difficulty $\ell/10$ (Figure~\ref{fig:curriculum}). Level 10 is exactly the distribution of the evaluation sets; in between, every listed quantity is interpolated linearly. The level goes up by one after a successful episode, and down by one after a failed episode that covered less than a fraction of the way; otherwise it stays.
 \begin{itemize}
-  \item \emph{Pillars and floating objects} (goal sequences): an episode counts as a success once it reaches three subgoals; it moves the level down when it reaches fewer than $0.3 \times 3$ of them, that is, none. At level 0 there are 8--12 thin pillars (\SIrange{0.2}{0.3}{\metre} wide) or 10--15 floating objects at 0.5--0.7 times their size, against 35--50 and 60--80 at level 10, and the segment lengths are scaled by 0.6.
+  \item \emph{Vertical pillars and suspended 3D clutter} (goal sequences): an episode counts as a success once it reaches three subgoals; it moves the level down when it reaches fewer than $0.3 \times 3$ of them, that is, none. At level 0 there are 8--12 thin pillars (\SIrange{0.2}{0.3}{\metre} wide) or 10--15 suspended 3D obstacles at 0.5--0.7 times their size, against 35--50 and 60--80 at level 10, and the segment lengths are scaled by 0.6.
   \item \emph{Walls} (single goal): success is reaching the goal; a failure moves the level down when the vehicle covered less than half of the route. At level 0 there is one wall, \SI{1.5}{\metre} past the start, with a \SIrange{2.6}{3.0}{\metre} window at most \SI{0.5}{\metre} to the side of the straight line and at the start depth, and no clutter. With the level, the window shrinks to \SIrange{1.5}{1.8}{\metre}, may lie anywhere across the arena, and moves up or down by up to $\ell/2$ \si{\metre} (at level 10: anywhere in depth that clears the previous window); from difficulty 0.6 there are one or two walls, from 0.85 two or three, the first wall moves to \SI{3}{\metre} past the start, and the clutter grows in proportion to 15--25 objects.
 \end{itemize}
 
@@ -379,13 +379,13 @@ Each training environment has its own difficulty level $\ell \in \{0, 1, \dots, 
     \includegraphics[width=\linewidth]{figures/curriculum/wal_10.pdf}
     \caption*{Level 10}
   \end{subfigure}
-  \caption[Training curriculum]{One generated training layout per scene (rows: pillars, floating objects, walls) at curriculum levels 0, 5 and 10, with the start (open circle), the goal (filled circle) and the guaranteed free route (dashed). Vertical axis stretched 2 times for pillars and floating objects.}
+  \caption[Training curriculum]{One generated training layout per scene (rows: vertical pillars, suspended 3D clutter, walls) at curriculum levels 0, 5 and 10, with the start (open circle), the goal (filled circle) and the guaranteed free route (dashed). Vertical axis stretched 2 times for vertical pillars and suspended 3D clutter.}
   \label{fig:curriculum}
 \end{figure}
 
 \subsection{Training environment}
 \label{sec:env}
-Dynamics, sensor simulation and reward computation are handled by MarineGym \parencite{chu2025marinegym}. As discussed in Section~\ref{sec:marinegym}, the dynamics are shared between NVIDIA PhysX and MarineGym's hydrodynamics plug-in, which is based on \textcite{fossen2021handbook}. None of the sensors in Figure~\ref{fig:nav-stack-online} is a hardware model: depth images are rendered with the NVIDIA RTX renderer during dataset collection or ray cast with NVIDIA Warp during RL training, the sonar is emulated by ray casting (Section~\ref{sec:sonar-emulation}), and the attitude, velocities and depth are read from the simulated vehicle state. The obstacles are geometric primitives, namely rectangular prisms, spheres and capsules, placed with random position, orientation and size. Each environment is a $20 \times 10$ \si{\metre} arena, \SI{4}{\metre} deep for pillars and floating objects and \SI{8}{\metre} deep for the walls, above a seabed; the allowed region ends \SI{0.3}{\metre} inside the arena on every side.
+Dynamics, sensor simulation and reward computation are handled by MarineGym \parencite{chu2025marinegym}. As discussed in Section~\ref{sec:marinegym}, the dynamics are shared between NVIDIA PhysX and MarineGym's hydrodynamics plug-in, which is based on \textcite{fossen2021handbook}. None of the sensors in Figure~\ref{fig:nav-stack-online} is a hardware model: depth images are rendered with the NVIDIA RTX renderer during dataset collection or ray cast with NVIDIA Warp during RL training, the sonar is emulated by ray casting (Section~\ref{sec:sonar-emulation}), and the attitude, velocities and depth are read from the simulated vehicle state. The obstacles are geometric primitives, namely rectangular prisms, spheres and capsules, placed with random position, orientation and size. Each environment is a $20 \times 10$ \si{\metre} arena, \SI{4}{\metre} deep for vertical pillars and suspended 3D clutter and \SI{8}{\metre} deep for the walls, above a seabed; the allowed region ends \SI{0.3}{\metre} inside the arena on every side.
 
 The six-thruster \textbf{BlueROV2} (Figure~\ref{fig:bluerov2}) is chosen as the UUV platform because it is natively supported by MarineGym \parencite{chu2025marinegym}. MarineGym's rigid-body and hydrodynamic dynamics are used for the vehicle, with physical properties and hydrodynamic parameters following MarineGym's BlueROV2 model. The simulated dynamics exclude additional payload sensors such as the forward-looking sonar, whereas the standard monocular camera is included as part of the default BlueROV2 configuration.
 
@@ -421,19 +421,19 @@ The depth camera is modelled as a pinhole camera with resolution $W \times H = 1
   \smallskip
   \begin{subfigure}[t]{0.49\linewidth}\centering
     \includegraphics[width=\linewidth]{figures/eval_episodes/floating_top_sensors.pdf}
-    \caption{3D floating objects, from above}
+    \caption{Suspended 3D clutter, from above}
   \end{subfigure}\hfill
   \begin{subfigure}[t]{0.49\linewidth}\centering
     \includegraphics[width=\linewidth]{figures/eval_episodes/floating_side_sensors.pdf}
-    \caption{3D floating objects, from the side}
+    \caption{Suspended 3D clutter, from the side}
   \end{subfigure}
 
   \smallskip
   \begin{subfigure}[t]{0.49\linewidth}\centering
     \includegraphics[width=\linewidth]{figures/eval_episodes/pillars_top_sensors.pdf}
-    \caption{2D pillars, from above (sonar only)}
+    \caption{Vertical pillars, from above (sonar only)}
   \end{subfigure}
-  \caption[The sonar and the depth camera during an episode]{The sonar and the depth camera at one decision of a test episode in each scene: the 64 sonar rays with their returns, the beams without a return, and the field of view of the depth camera. The sonar covers \SI{130}{\degree} in azimuth and \SI{20}{\degree} in elevation over a range of \SIrange{0.1}{12}{\metre}; the camera sees \SIrange{0.2}{10}{\metre}. Each sonar beam returns the nearest hit of its sub-rays, so in (a) and (b) the beams aimed through the window return its upper edge, about \SI{2}{\metre} ahead, and the sonar sees no gap. The pillars policy has no camera. Side view of the floating objects stretched 2 times vertically.}
+  \caption[The sonar and the depth camera during an episode]{The sonar and the depth camera at one decision of a test episode in each scene: the 64 sonar rays with their returns, the beams without a return, and the field of view of the depth camera. The sonar covers \SI{130}{\degree} in azimuth and \SI{20}{\degree} in elevation over a range of \SIrange{0.1}{12}{\metre}; the camera sees \SIrange{0.2}{10}{\metre}. Each sonar beam returns the nearest hit of its sub-rays, so in (a) and (b) the beams aimed through the window return its upper edge, about \SI{2}{\metre} ahead, and the sonar sees no gap. The pillars policy has no camera. Side view of the suspended 3D clutter stretched 2 times vertically.}
   \label{fig:sensor-setup}
 \end{figure}
 
@@ -445,14 +445,34 @@ Every policy is evaluated on fixed sets of layouts, generated once with fixed se
 \begin{itemize}
   \item a \emph{selection set} of 64 layouts, played every 100 training iterations; the checkpoint with the highest success on it is the \emph{best} checkpoint, the one at iteration 1500 the \emph{final} checkpoint;
   \item a \emph{validation set} of 256 layouts, used for every analysis during the project, the memory ablations included;
-  \item a locked \emph{final test set} of 256 layouts, generated only after all training and design decisions were fixed, and played once with both checkpoints of every policy. The results of Section~\ref{sec:results} are on this set unless stated otherwise.
+  \item a locked \emph{final test set} of 256 layouts (Table~\ref{tab:test-sets}), generated only after all training and design decisions were fixed, and played once with both checkpoints of every policy. The results of Section~\ref{sec:results} are on this set unless stated otherwise.
 \end{itemize}
 
-\paragraph{Walls: single goal}
-Each layout has one start, \SIrange{1}{2}{\metre} from one end of the arena, and one goal, \SIrange{18}{19}{\metre} along it, both at random depths between \SI{1.5}{\metre} and \SI{6.5}{\metre}, with two or three walls in between (Figures~\ref{fig:problem-scenes} and~\ref{fig:eval-walls}). Each wall spans the whole arena and has one square window of \SIrange{1.5}{1.8}{\metre}, anywhere across the arena, and at any depth that keeps the window's edge at least \SI{0.2}{\metre} away from the depth of the previous window (the start for the first), above or below with equal odds. The planar sonar therefore always sees a solid wall at its own depth, and only the camera, which covers \SI{58.7}{\degree} vertically, can see where the window is. Between the walls float 15--25 objects. One guaranteed free route leads through the windows, with a bottleneck of at least \SI{1}{\metre} and a path at most 1.6 times the straight line. An episode is a success when the vehicle holds within $d_{\mathrm{succ}}$ of the goal for three decisions, and a failure on a collision, on leaving the allowed region, or after 1500 decisions (time limit). A \emph{planar control} set has every window at the start depth, where the sonar sees the window as a gap like the camera; the drop from it to the full set measures the cost of the vertical structure.
+% source: uuv-rl-env (r30-appo-priv-fixes) docs/batch2_final256_summary.json
+\begin{table}[ht]
+  \centering
+  \footnotesize
+  \caption{Locked final test sets, $N = 256$ layouts each.}
+  \label{tab:test-sets}
+  \begin{tabular}{@{}lrrrrrrrl@{}}
+    \toprule
+     & & \multicolumn{2}{c}{Layouts} & & \multicolumn{2}{c}{Bottleneck (\si{\metre})} & & \\
+    \cmidrule(lr){3-4}\cmidrule(lr){6-7}
+    Test set & Seed & Kept & Rejected & Objects & Mean & Min. & Path ratio & Goals \\
+    \midrule
+    Suspended 3D clutter & 9001 & 256 & 0 & 70.3 & 2.34 & 1.80 & 1.08 & Sequence of 5 \\
+    Vertical pillars & 9002 & 256 & 6 & 42.3 & 2.84 & 1.59 & 1.06 & Sequence of 5 \\
+    Walls (offset windows) & 9003 & 256 & 0 & 29.5 & 1.44 & 1.32 & 1.28 & Single \\
+    Walls (level windows, $\Delta z = 0$) & 9004 & 256 & 0 & 29.7 & 1.44 & 1.29 & 1.19 & Single \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
-\paragraph{Pillars and floating objects: goal sequences}
-Each layout has a start near the middle of the arena and a sequence of five subgoals (Figure~\ref{fig:scenes-3d}). The segments are of three types: \emph{long} segments, \SIrange{8}{15}{\metre}; \emph{horizontal turns}, where the next subgoal lies \SIrange{2}{6}{\metre} away and \SIrange{90}{180}{\degree} off the incoming direction, so that the obstacles just passed leave the sonar fan sideways; and \emph{vertical turns}, which add a change of depth of \SIrange{0.6}{1.4}{\metre}, so that the obstacles leave the fan above or below (floating objects only). The first segment is always long, with two guaranteed free corridors, a bottleneck of at least \SI{1}{\metre} and a path at most 1.6 times the straight line, so that the policy has a history before the first turn. Segments 2--5 follow patterns balanced over the layouts, so that every segment type appears equally often at every position (two patterns for pillars, twelve for floating objects); every segment has a bottleneck of at least \SI{0.9}{\metre}. When a subgoal is reached, the next one is given at once, and the episode ends on the first failure or after 1500 decisions; it is a success when all five subgoals are reached. In training, subgoals of the same types are drawn at random and keep coming until the episode fails, so that the policy learns to go to any given goal rather than through a corridor.
+\paragraph{Walls: single goal}
+Each layout has one start, \SIrange{1}{2}{\metre} from one end of the arena, and one goal, \SIrange{18}{19}{\metre} along it, both at random depths between \SI{1.5}{\metre} and \SI{6.5}{\metre}, with two or three walls in between (Figures~\ref{fig:problem-scenes} and~\ref{fig:eval-walls}). Each wall spans the whole arena and has one square window of \SIrange{1.5}{1.8}{\metre}, anywhere across the arena, and at any depth that keeps the window's edge at least \SI{0.2}{\metre} away from the depth of the previous window (the start for the first), above or below with equal odds. The planar sonar therefore always sees a solid wall at its own depth, and only the camera, which covers \SI{58.7}{\degree} vertically, can see where the window is. Between the walls float 15--25 objects. One guaranteed free route leads through the windows, with a bottleneck of at least \SI{1}{\metre} and a path at most 1.6 times the straight line. An episode is a success when the vehicle holds within $d_{\mathrm{succ}}$ of the goal for three decisions, and a failure on a collision, on leaving the allowed region, or after 1500 decisions (time limit). A \emph{level-window control} set ($\Delta z = 0$) uses the same 3D arena and walls but places every window at the start depth, where the sonar sees the window as a gap like the camera; the drop from level windows to offset windows isolates the cost of vertical aperture search.
+
+\paragraph{Vertical pillars and suspended 3D clutter: goal sequences}
+Each layout has a start near the middle of the arena and a sequence of five subgoals (Figure~\ref{fig:eval-episodes}). The segments are of three types: \emph{long} segments, \SIrange{8}{15}{\metre}; \emph{horizontal turns}, where the next subgoal lies \SIrange{2}{6}{\metre} away and \SIrange{90}{180}{\degree} off the incoming direction, so that the obstacles just passed leave the sonar fan sideways; and \emph{vertical turns}, which add a change of depth of \SIrange{0.6}{1.4}{\metre}, so that the obstacles leave the fan above or below (suspended 3D clutter only). The first segment is always long, with two guaranteed free corridors, a bottleneck of at least \SI{1}{\metre} and a path at most 1.6 times the straight line, so that the policy has a history before the first turn. Segments 2--5 follow patterns balanced over the layouts, so that every segment type appears equally often at every position (two patterns for vertical pillars, twelve for suspended 3D clutter); every segment has a bottleneck of at least \SI{0.9}{\metre}. When a subgoal is reached, the next one is given at once, and the episode ends on the first failure or after 1500 decisions; it is a success when all five subgoals are reached. In training, subgoals of the same types are drawn at random and keep coming until the episode fails, so that the policy learns to go to any given goal rather than through a corridor.
 
 \begin{figure}[ht]
   \centering
@@ -469,30 +489,43 @@ Each layout has a start near the middle of the arena and a sequence of five subg
   \smallskip
   \begin{subfigure}[t]{0.49\linewidth}\centering
     \includegraphics[width=\linewidth]{figures/eval_walls/dz0_side.pdf}
-    \caption{Planar control, from the side}
+    \caption{Level-window control ($\Delta z = 0$), from the side}
   \end{subfigure}
-  \caption[A layout of the walls test sets]{One layout of the walls final test set (a, b) and of its planar control (c), with start S, goal G and the guaranteed route through the windows, in the NED frame $\{n\}$. From above, only the parts of each wall beside its window are drawn; from the side, only the parts above and below it, so that the window shows as a gap in both views. No vertical stretch.}
+  \caption[A layout of the walls test sets]{One layout of the walls (offset windows) final test set (a, b) and of its level-window control ($\Delta z = 0$, c), with start S, goal G and the guaranteed route through the windows, in the NED frame $\{n\}$. From above, only the parts of each wall beside its window are drawn; from the side, only the parts above and below it, so that the window shows as a gap in both views. No vertical stretch.}
   \label{fig:eval-walls}
 \end{figure}
 
+% Figures: scripts/plot_eval_success_fail.py, from recorded final256 episodes (final vs best checkpoints:
+% walls layout 12, floating layout 54, pillars layout 141).
 \begin{figure}[ht]
   \centering
+  \includegraphics[width=0.92\linewidth]{figures/eval_success_fail/legend.pdf}\\[2pt]
   \begin{subfigure}[t]{0.49\linewidth}\centering
-    \includegraphics[width=\linewidth]{figures/scenes_3d/pil_3d.pdf}
-    \caption{2D pillars}
+    \includegraphics[width=\linewidth]{figures/eval_success_fail/walls_top.pdf}
+    \caption{Walls, from above}
   \end{subfigure}\hfill
   \begin{subfigure}[t]{0.49\linewidth}\centering
-    \includegraphics[width=\linewidth]{figures/scenes_3d/flt_3d.pdf}
-    \caption{3D floating objects}
+    \includegraphics[width=\linewidth]{figures/eval_success_fail/walls_side.pdf}
+    \caption{Walls, from the side}
   \end{subfigure}
 
   \smallskip
   \begin{subfigure}[t]{0.49\linewidth}\centering
-    \includegraphics[width=\linewidth]{figures/scenes_3d/wal_3d.pdf}
-    \caption{Walls}
+    \includegraphics[width=\linewidth]{figures/eval_success_fail/floating_top.pdf}
+    \caption{Suspended 3D clutter, from above}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/eval_success_fail/floating_side.pdf}
+    \caption{Suspended 3D clutter, from the side}
   \end{subfigure}
-  \caption[The test layouts in 3D]{One layout of each final test set in 3D (the walls layout of Figure~\ref{fig:eval-walls}), with the vehicle (blue box) at the start, the subgoals or the goal G, and the route. Vertical axis stretched 2 times in (a) and (b).}
-  \label{fig:scenes-3d}
+
+  \smallskip
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/eval_success_fail/pillars_top.pdf}
+    \caption{Vertical pillars, from above}
+  \end{subfigure}
+  \caption[Example successful and failed evaluation episodes]{One successful and one failed (collision) evaluation rollout overlaid on the same final test-set layout in each environment (top $xy$ and side $xz$ views in the NED frame $\{n\}$; vertical pillars are depth-invariant and shown from above). Each pair compares the \emph{final} (solid blue, success) and \emph{best} (dashed, ending at the collision marker) checkpoints of the same seed-0 GRU policy: sonar + camera (64-dim) in walls (a, b), sonar + camera (8-dim) in suspended 3D clutter (c, d), and sonar only in vertical pillars (e). Side view of the suspended 3D clutter stretched 2 times vertically.}
+  \label{fig:eval-episodes}
 \end{figure}
 
 \paragraph{Metrics}

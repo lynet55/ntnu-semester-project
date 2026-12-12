@@ -55,9 +55,9 @@ Table~\ref{tab:paired-latent} gives the paired tests.
 
 \paragraph{Claims:}
 \begin{itemize}
-  \item Keeping the 8 latent dimensions with the highest KL improves success in 6 of 8 matched pairs on the best checkpoint, by 9--18 pp where significant: camera alone on floating $+13.7$ / $+14.1$ pp ($p \le 0.0006$); sonar + camera on floating $+9.4$ pp best ($p = 0.024$); sonar + camera on pillars $+11.3$ pp best ($p = 0.0012$); walls MLP $+18.0$ / $+21.5$ pp; camera alone on walls $+10$ pp best.
+  \item Keeping the 8 latent dimensions with the highest KL improves success in 6 of 8 matched pairs on the best checkpoint, by 9--18 pp where significant: camera alone on suspended 3D clutter $+13.7$ / $+14.1$ pp ($p \le 0.0006$); sonar + camera on suspended 3D clutter $+9.4$ pp best ($p = 0.024$); sonar + camera on vertical pillars $+11.3$ pp best ($p = 0.0012$); walls MLP $+18.0$ / $+21.5$ pp; camera alone on walls $+10$ pp best.
   \item The low-KL dimensions are close to posterior collapse; with plain concatenation they add noise to the policy input.
-  \item Pruning lifts the camera-only policy from 0.32--0.36 to 0.45--0.50 on floating objects.
+  \item Pruning lifts the camera-only policy from 0.32--0.36 to 0.45--0.50 on suspended 3D clutter.
   \item Exception: the walls GRU with sonar + camera does better with all 64 dimensions (seed 0: 0.680 / 0.762 vs 0.613 / 0.578; best $+6.6$ pp, n.s., $p = 0.10$). Fine detail of the wall faces beyond the top 8 dimensions may help there.
 \end{itemize}
 
@@ -72,15 +72,15 @@ Table~\ref{tab:paired-latent} gives the paired tests.
     \toprule
     Scene & Policy A & Policy B & Seed & Ckpt. & Metric & A & B & A $-$ B & Interval & $p$ \\
     \midrule
-    Walls, 3D & S+C 64 GRU & S+C 8 GRU & 0 & Best & Success & 0.680 & 0.613 & $+0.066$ & $[-0.008, +0.141]$ & $= 0.1010$ \\
+    Walls (offset) & S+C 64 GRU & S+C 8 GRU & 0 & Best & Success & 0.680 & 0.613 & $+0.066$ & $[-0.008, +0.141]$ & $= 0.1010$ \\
     \midrule
-    Floating & S+C 8 GRU & S+C 64 GRU & 0 & Best & Success & 0.660 & 0.566 & {\boldmath $+0.094$} & $[+0.016, +0.172]$ & {\boldmath $= 0.0236$} \\
+    3D clutter & S+C 8 GRU & S+C 64 GRU & 0 & Best & Success & 0.660 & 0.566 & {\boldmath $+0.094$} & $[+0.016, +0.172]$ & {\boldmath $= 0.0236$} \\
      & S+C 8 GRU & S+C 64 GRU & 0 & Final & Success & 0.676 & 0.613 & $+0.062$ & $[-0.016, +0.141]$ & $= 0.1282$ \\
      & S+C 8 GRU & S+C 64 GRU & 0 & Best & Goals & 4.113 & 3.758 & {\boldmath $+0.355$} & $[+0.105, +0.609]$ & {\boldmath $= 0.0072$} \\
      & C 8 GRU & C 64 GRU & 0 & Best & Success & 0.453 & 0.316 & {\boldmath $+0.137$} & $[+0.062, +0.211]$ & {\boldmath $= 0.0006$} \\
      & C 8 GRU & C 64 GRU & 0 & Final & Success & 0.500 & 0.359 & {\boldmath $+0.141$} & $[+0.062, +0.215]$ & {\boldmath $= 0.0004$} \\
     \midrule
-    Pillars, 2D & S+C 8 GRU & S+C 64 GRU & 0 & Best & Success & 0.730 & 0.617 & {\boldmath $+0.113$} & $[+0.047, +0.180]$ & {\boldmath $= 0.0012$} \\
+    Pillars & S+C 8 GRU & S+C 64 GRU & 0 & Best & Success & 0.730 & 0.617 & {\boldmath $+0.113$} & $[+0.047, +0.180]$ & {\boldmath $= 0.0012$} \\
      & S+C 8 GRU & S+C 64 GRU & 0 & Final & Success & 0.707 & 0.680 & $+0.027$ & $[-0.035, +0.090]$ & $= 0.4286$ \\
     \bottomrule
   \end{tabular}

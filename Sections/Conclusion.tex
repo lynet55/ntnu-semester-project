@@ -2,9 +2,21 @@
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
 
-\subsection{Future Works}
+\subsection{Future work}
+\label{sec:future-work}
 
-\subsubsection{Foundation-model depth encoders}
-% TODO: replace the task-specific VAE with a pretrained depth foundation model such as
-% DeFM \parencite{patel2026defm}, and compare sample efficiency and robustness to
-% underwater depth noise.
+\begin{itemize}
+  \item \textbf{Improving parts of the stack.}
+    The results show strong potential in combining camera and sonar inputs by fusing latent representations, but also indicate that simple concatenation may not be the most effective fusion mechanism---the need to prune the latent space to prevent the modalities from competing is one indication of this. Drawing on LiDAR--camera fusion work that relies on attention mechanisms could be a promising direction.% TODO: add citation for attention-based LiDAR--camera fusion
+
+    Beyond fusion, exploring alternative recurrent architectures such as LSTM~\parencite{hochreiter1997lstm} and SRU~\parencite{yang2026spatially} is a natural next step. Likewise, replacing the task-specific VAE with simpler convolutional encoders or with pretrained depth foundation models such as DeFM~\parencite{patel2026defm} should be considered.
+
+  \item \textbf{Simulation-to-reality gap.}
+    This work was conducted entirely in simulation without evaluating robustness to the harsh conditions of real underwater environments; assessing the architecture under more realistic conditions is therefore a natural extension. A practical first step is to replicate the evaluation environments used here in a higher-fidelity simulator, with camera emulation based on depth predictions from a monocular depth-prediction network and FLS emulation incorporating acoustic intensity, hit retrieval, and noise injection.
+
+  \item \textbf{More complex environments.}
+    Given the encouraging results obtained here, extending the architecture to more complex environments containing non-primitive geometries should be considered. While this requires extending the current sonar and camera simulation, it would unlock strong potential for specialising the policy to partially known environments.
+
+  \item \textbf{Expanding sensor coverage.}
+    A large share of the remaining failures stems from partial observability. Although the recurrent architecture improves performance under partial observability, equipping the UUV with a \SI{360}{\degree} mechanical sonar---or full \SI{360}{\degree} sonar coverage---would likely further increase robustness and represents a straightforward extension to the existing pipeline.
+\end{itemize}
