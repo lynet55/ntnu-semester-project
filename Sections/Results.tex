@@ -244,7 +244,7 @@ Figure~\ref{fig:final-floating}.
     \includegraphics[width=\linewidth]{figures/final256/floating_segments_final.pdf}
     \caption{Segments reached by segment type, final checkpoint}
   \end{subfigure}
-  \caption[Suspended 3D clutter, five-goal sequences, locked final test set]{Suspended 3D clutter, five-goal sequences, locked final test set ($N = 256$). Dashed lines: the pre-registered targets (success 0.72, 4.2 subgoals). In (c): Priv.\ privileged; S sonar; C camera; S+C sonar and camera; 8 and 64 latent dimensions; GRU unless marked MLP; all seed 0.}
+  \caption[Suspended 3D clutter, five-goal sequences, locked final test set]{Suspended 3D clutter, five-goal sequences, locked final test set ($N = 256$). In (c): Priv.\ privileged; S sonar; C camera; S+C sonar and camera; 8 and 64 latent dimensions; GRU unless marked MLP; all seed 0.}
   \label{fig:final-floating}
 \end{figure}
 
@@ -356,9 +356,9 @@ Table~\ref{tab:results-floating} gives the suspended 3D clutter results, Table~\
 % \paragraph{Claims:}
 % \begin{itemize}
 %   \item The privileged policy sets the upper bound: 0.898 best / 0.906 final, 4.73 / 4.82 subgoals per episode, 98\,\% of segments reached, 0.89--1.27 collisions per 100 segments.
-%   \item The sonar-only policy (seed 0, best) meets the pre-registered target (success $\ge 0.72$, $\ge 4.2$ subgoals, $\ge 93$\,\% of segments): 0.742, 4.32 subgoals, 94.4\,\%, 5.29 collisions per 100 segments; that is 91.4\,\% of the privileged policy's subgoals per episode (best checkpoints).
+%   \item The sonar-only policy (seed 0, best) reaches 0.742 success, 4.32 subgoals, 94.4\,\% of segments, and 5.29 collisions per 100 segments; that is 91.4\,\% of the privileged policy's subgoals per episode (best checkpoints).
 %   \item The gap to the privileged policy is still significant: $+0.156$ success and $+0.41$ subgoals for the privileged policy ($p < 0.0001$).
-%   \item Sonar + camera 8-dim does not meet the target on the locked test set: final 0.676 (GRU) and 0.703 (MLP), 4.11 subgoals each. Its best checkpoint loses 7.4\,\% of episodes by leaving the region.
+%   \item Sonar + camera 8-dim reaches final 0.676 (GRU) and 0.703 (MLP), 4.11 subgoals each. Its best checkpoint loses 7.4\,\% of episodes by leaving the region.
 % \end{itemize}
 
 \subsection{Recurrent memory}

@@ -1,22 +1,24 @@
 % !TEX root = ../main.tex
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
+\subsection{Feasability of solution}
+To conclude this work shows that using deep reinforcement learning for mapless uuv navigation is a promising direction as it able to navigate environments requireing high manuverabuility. Furthermore the results shows us that fusing compressed depth images with high vertical FoV with wide sonar can be complimentary where its needed. Furthermore the effects of using implicit memory is also showed to performed superior to only using an MLP.
 
 \subsection{Future work}
 \label{sec:future-work}
 
-\begin{itemize}
-  \item \textbf{Improving parts of the stack.}
-    The results show strong potential in combining camera and sonar inputs by fusing latent representations, but also indicate that simple concatenation may not be the most effective fusion mechanism---the need to prune the latent space to prevent the modalities from competing is one indication of this. Drawing on LiDAR--camera fusion work that relies on attention mechanisms could be a promising direction.% TODO: add citation for attention-based LiDAR--camera fusion
+\paragraph{Perception, fusion, and memory architectures}
+While combining FLS and compressed depth improves performance in vertically constrained scenes, simple vector concatenation---adapted from the single-modality architecture of \textcite{kulkarni2024dce}---required manual latent pruning to prevent collapsed VAE dimensions from degrading performance. Replacing plain concatenation with learned cross-modal attention or gating mechanisms, as explored in recent degraded-depth RL navigation~\parencite{sawant2026crossmodal}, is a natural next step. Likewise, replacing the frozen $\beta$-VAE with a lightweight end-to-end convolutional encoder trained directly with the RL objective, or with a pretrained depth foundation model such as DeFM~\parencite{patel2026defm}, would avoid posterior collapse and may improve visual transfer. For internal memory, spatially structured recurrent architectures such as SRU~\parencite{yang2026spatially} should be explored to provide stronger 3D geometric inductive bias than a standard GRU.
 
-    Beyond fusion, exploring alternative recurrent architectures such as LSTM~\parencite{hochreiter1997lstm} and SRU~\parencite{yang2026spatially} is a natural next step. Likewise, replacing the task-specific VAE with simpler convolutional encoders or with pretrained depth foundation models such as DeFM~\parencite{patel2026defm} should be considered.
+\paragraph{Privileged distillation and sensor coverage}
+The privileged policy trained with orientation-aware 3D surface geometry reaches a success rate of 0.906 on suspended 3D clutter, leaving a roughly 16-percentage-point gap to the strongest onboard sensor policy (0.742). Adopting two-stage teacher--student distillation---training a privileged teacher and distilling its behaviour into a noisy-sensor recurrent student, as demonstrated in legged locomotion~\parencite{miki2022learning,agarwal2023legged}---could both narrow this observability gap and reduce the seed-to-seed variance observed in the walls scene. On the hardware side, simply adding a \SI{360}{\degree} mechanical scanning sonar is ill-suited to agile obstacle avoidance due to its slow sweep rate, and planar \SI{360}{\degree} coverage would still leave the vehicle blind to vertical apertures; instead, evaluating 3D multibeam imaging sonars (which resolve elevation directly) or multi-directional sensor suites represents a more promising direction.
 
-  \item \textbf{Simulation-to-reality gap.}
-    This work was conducted entirely in simulation without evaluating robustness to the harsh conditions of real underwater environments; assessing the architecture under more realistic conditions is therefore a natural extension. A practical first step is to replicate the evaluation environments used here in a higher-fidelity simulator, with camera emulation based on depth predictions from a monocular depth-prediction network and FLS emulation incorporating acoustic intensity, hit retrieval, and noise injection.
+\paragraph{Closing the simulation-to-reality gap}
+Because all training and evaluation were performed in an idealised simulator, a practical next step before pool or field trials is sim-to-sim validation in a higher-fidelity underwater simulator such as HoloOcean~\parencite{potokar2022holoocean}, pairing a monocular depth-prediction network with an FLS model that incorporates backscatter intensity, multipath reflections, grazing-angle dropouts, and speckle noise. To enable zero-shot transfer, training should be augmented with domain randomization---which has proven effective for both quadrupedal robustness to external pushes~\parencite{miki2022learning} and underwater collision avoidance~\parencite{yang2022monocular}---spanning environmental disturbances (currents, low-frequency waves, and vessel wakes), sensor noise and latency, and system-identification uncertainties in the vehicle's mass, added mass, drag, and thruster dynamics.
 
-  \item \textbf{More complex environments.}
-    Given the encouraging results obtained here, extending the architecture to more complex environments containing non-primitive geometries should be considered. While this requires extending the current sonar and camera simulation, it would unlock strong potential for specialising the policy to partially known environments.
+\paragraph{Complex, non-primitive environments}
+Extending the training scenes from primitive shapes to arbitrary triangle meshes would enable specialisation to realistic operational environments such as aquaculture net pens, harbours, or rocky seabeds, as well as dynamic obstacles. Supporting such scenes will require extending both the sensor ray-casting and the privileged critic's surface geometry beyond analytic primitives while preserving parallel training throughput.
 
-  \item \textbf{Expanding sensor coverage.}
-    A large share of the remaining failures stems from partial observability. Although the recurrent architecture improves performance under partial observability, equipping the UUV with a \SI{360}{\degree} mechanical sonar---or full \SI{360}{\degree} sonar coverage---would likely further increase robustness and represents a straightforward extension to the existing pipeline.
-\end{itemize}
+\begin{todolist}
+  \item \textbf{On hold (revisit later):} Coupling the reactive RL policy with an explicit local ego-centric 3D occupancy/voxel grid~\parencite{hornung2013octomap,oleynikova2017voxblox}---analogous to elevation maps used for quadrupedal locomotion in alpine terrain~\parencite{miki2022learning}---and discussing the trade-off with underwater odometry/SLAM drift.
+\end{todolist}
