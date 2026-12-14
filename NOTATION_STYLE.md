@@ -164,6 +164,7 @@ Fossen symbols are **reserved**. ML symbols have been renamed so they don't coll
 | $\mathbf{z}^{e}_t$ | depth embedding / latent | $\mathbb{R}^{d_e}$ | bold to separate from heave position $z$ |
 | $\Gamma(\cdot)$ | DeFM log-scaled 3-channel preprocessing | $\mathbb{R}^{3\times H\times W}$ | — |
 | $\boldsymbol{\mu}^{\mathrm{VAE}}_t,\boldsymbol{\sigma}^{\mathrm{VAE}}_t$ | VAE latent mean / std. | $\mathbb{R}^{d_{\mathrm{VAE}}}$ | — |
+| $\boldsymbol{\xi}$ | VAE reparameterisation noise $\sim \mathcal{N}(\mathbf{0},\mathbf{I})$ (Background only, matches `figures/vae.pdf`) | $\mathbb{R}^{d_{\mathrm{VAE}}}$ | $\boldsymbol{\epsilon}$ ($\epsilon$ = PPO clip); bold and un-superscripted to separate from feature groups $\xi^{(\cdot)}_t$ |
 | $q(\mathbf{z}\mid D_t;\mathbf{w}_{\mathrm{enc}})$ | VAE encoder | — | $q_\phi$ ($\phi$ = roll) |
 | $\mathrm{Dec}(\mathbf{z};\mathbf{w}_{\mathrm{dec}})$ | VAE decoder | — | $p_\vartheta$ ($p$ = roll rate) |
 | $D^{\mathrm{col}}_t,\ \hat D^{\mathrm{col}}_t$ | collision image / reconstruction | $\mathbb{R}^{H\times W}$ | $C_t$ (Coriolis $\mathbf{C}$) |

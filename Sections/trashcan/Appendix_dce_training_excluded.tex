@@ -1,0 +1,11 @@
+% Excluded from main compilation (moved from Sections/Appendix.tex).
+\section{Training of the depth encoders}
+\label{app:dce-training}
+Both encoders reach their lowest validation loss after 70-80 epochs, when the error has levelled out (Figure~\ref{fig:dce-curve}).
+
+\begin{figure}[H]
+    \centering
+    \input{figures/dce-curve.tex}
+    \caption{Validation RMSE per epoch for both depth encoders, with dots marking the selected lowest-loss checkpoints.}
+    \label{fig:dce-curve}
+\end{figure}

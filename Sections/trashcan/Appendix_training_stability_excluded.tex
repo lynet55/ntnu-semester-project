@@ -1,0 +1,30 @@
+% Excluded from main compilation (moved from Sections/Appendix.tex).
+\section{Training stability}
+\label{app:training-stability}
+\label{sec:results-training}
+
+Three changes to the PPO implementation were needed for stable training, after earlier runs peaked mid-training and then degraded, with the policy entropy falling to between $-6$ and $-12$ nats (natural-logarithm entropy units, corresponding to near-deterministic bang-bang actions):
+\begin{itemize}
+  \item \emph{Entropy gradient.} The entropy of the $\tanh$-squashed Gaussian policy was estimated from a detached sample, so its gradient was zero in expectation and the entropy bonus had no effect. It is now estimated from a reparameterised sample, so that it reaches the mean and the standard deviation of the policy.
+  \item \emph{Learning-rate schedule.} The learning rate decays from $3 \times 10^{-4}$ to $3 \times 10^{-5}$ on a cosine schedule.
+  \item \emph{Time-limit bootstrapping.} An episode that reaches the time limit is not a terminal state: its value is bootstrapped from the critic, while the GAE trace is still cut at the episode boundary.
+\end{itemize}
+The privileged critic input was also made orientation-aware (Section~\ref{sec:policy-input}). Figure~\ref{fig:final-training} shows the resulting training curves.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/final256/legend_train_a.pdf}\\
+  \includegraphics[width=0.95\linewidth]{figures/final256/legend_train_b.pdf}\\[2pt]
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/final256/train_entropy.pdf}
+    \caption{Policy entropy}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/final256/train_eval.pdf}
+    \caption{In-training evaluation}
+  \end{subfigure}
+  \caption[Training stability]{Policy entropy smoothed over 30 iterations and selection-set evaluation across training iterations, compared with the pre-fix baseline.}
+  \label{fig:final-training}
+\end{figure}
+
+With these PPO fixes and the orientation-aware privileged critic input in place, no run collapses late in training: policy entropy remains between about $-2.5$ and $+1.8$ nats over 1500 iterations (Figure~\ref{fig:final-training}), whereas the pre-fix privileged baseline decays steadily to about $-13$ nats. As a result, the final checkpoint matches or beats the validation-selected best checkpoint for 19 of the 26 policies on the locked test sets.
