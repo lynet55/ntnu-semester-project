@@ -4,6 +4,14 @@
 \label{app:training-stability}
 \label{sec:results-training}
 
+Three changes to the PPO implementation were needed for stable training, after earlier runs peaked mid-training and then degraded, with the policy entropy falling to between $-6$ and $-12$ nats (natural-logarithm entropy units, corresponding to near-deterministic bang--bang actions):
+\begin{itemize}
+  \item \emph{Entropy gradient.} The entropy of the $\tanh$-squashed Gaussian policy was estimated from a detached sample, so its gradient was zero in expectation and the entropy bonus had no effect. It is now estimated from a reparameterised sample, so that it reaches the mean and the standard deviation of the policy.
+  \item \emph{Learning-rate schedule.} The learning rate decays from $3 \times 10^{-4}$ to $3 \times 10^{-5}$ on a cosine schedule.
+  \item \emph{Time-limit bootstrapping.} An episode that reaches the time limit is not a terminal state: its value is bootstrapped from the critic, while the GAE trace is still cut at the episode boundary.
+\end{itemize}
+The privileged critic input was also made orientation-aware (Section~\ref{sec:policy-input}). Figure~\ref{fig:final-training} shows the resulting training curves.
+
 \begin{figure}[ht]
   \centering
   \includegraphics[width=0.95\linewidth]{figures/final256/legend_train_a.pdf}\\
@@ -16,16 +24,11 @@
     \includegraphics[width=\linewidth]{figures/final256/train_eval.pdf}
     \caption{In-training evaluation}
   \end{subfigure}
-  \caption[Training stability]{Training of a selection of policies, and the privileged policy before the PPO fixes (R29). Entropy smoothed over 30 iterations; evaluation every 100 iterations on the 64 selection layouts.}
+  \caption[Training stability]{Training of a selection of policies, and the privileged policy before the PPO fixes (pre-fix baseline). Entropy smoothed over 30 iterations; evaluation every 100 iterations on the 64 selection layouts.}
   \label{fig:final-training}
 \end{figure}
 
-\paragraph{Claims:}
-\begin{itemize}
-  \item With the PPO fixes (entropy gradient through the reparameterised sample, cosine learning-rate schedule, bootstrapping at the time limit, orientation-aware privileged critic input) no run collapses late in training; entropy stays between about $-2.5$ and $+1.8$ nats over 1500 iterations (Figure~\ref{fig:final-training}).
-  \item Before the fixes (R29) the privileged policy's entropy falls steadily to about $-13$ nats.
-  \item The final checkpoint matches or beats the best checkpoint for 19 of the 26 policies on the locked test sets.
-\end{itemize}
+With these PPO fixes and the orientation-aware privileged critic input in place, no run collapses late in training: policy entropy remains between about $-2.5$ and $+1.8$ nats over 1500 iterations (Figure~\ref{fig:final-training}), whereas the pre-fix privileged baseline decays steadily to about $-13$ nats. As a result, the final checkpoint matches or beats the validation-selected best checkpoint for 19 of the 26 policies on the locked test sets.
 
 \section{Training of the depth encoders}
 \label{app:dce-training}
@@ -41,7 +44,7 @@ Both encoders reach their lowest validation loss after 70--80 epochs, when the e
 \section{Latent size: 64 vs 8 dimensions}
 \label{app:latent-tests}
 \label{sec:results-latent}
-Figure~\ref{fig:final-latent}.
+Figure~\ref{fig:final-latent} and Table~\ref{tab:paired-latent} compare matched policies using all 64 depth-encoder latent dimensions versus only the 8 dimensions with the highest KL divergence. Keeping the top 8 dimensions improves success in 6 of 8 matched pairs on the best checkpoint, by 9--18 percentage points where statistically significant: camera alone on suspended 3D clutter ($+13.7$ best / $+14.1$ final pp, $p \le 0.0006$, lifting success from 0.316--0.359 to 0.453--0.500), sonar + camera on suspended 3D clutter ($+9.4$ pp best, $p = 0.0236$), sonar + camera on vertical pillars ($+11.3$ pp best, $p = 0.0012$), walls MLP ($+18.0$ best / $+21.5$ final pp), and camera alone on walls ($+10.2$ pp best). Because the low-KL dimensions are close to posterior collapse, feeding all 64 dimensions through plain concatenation injects noise into the policy input. The lone exception is the walls GRU with sonar + camera, which trends higher with all 64 dimensions (seed~0: 0.680 / 0.762 vs.\ 0.613 / 0.578; best $+6.6$ pp, not significant, $p = 0.1010$), suggesting that finer wall-face detail beyond the top 8 dimensions may aid aperture alignment.
 
 \begin{figure}[H]
   \centering
@@ -51,22 +54,12 @@ Figure~\ref{fig:final-latent}.
   \label{fig:final-latent}
 \end{figure}
 
-Table~\ref{tab:paired-latent} gives the paired tests.
-
-\paragraph{Claims:}
-\begin{itemize}
-  \item Keeping the 8 latent dimensions with the highest KL improves success in 6 of 8 matched pairs on the best checkpoint, by 9--18 pp where significant: camera alone on suspended 3D clutter $+13.7$ / $+14.1$ pp ($p \le 0.0006$); sonar + camera on suspended 3D clutter $+9.4$ pp best ($p = 0.024$); sonar + camera on vertical pillars $+11.3$ pp best ($p = 0.0012$); walls MLP $+18.0$ / $+21.5$ pp; camera alone on walls $+10$ pp best.
-  \item The low-KL dimensions are close to posterior collapse; with plain concatenation they add noise to the policy input.
-  \item Pruning lifts the camera-only policy from 0.32--0.36 to 0.45--0.50 on suspended 3D clutter.
-  \item Exception: the walls GRU with sonar + camera does better with all 64 dimensions (seed 0: 0.680 / 0.762 vs 0.613 / 0.578; best $+6.6$ pp, n.s., $p = 0.10$). Fine detail of the wall faces beyond the top 8 dimensions may help there.
-\end{itemize}
-
 % source: uuv-rl-env (r30-appo-priv-fixes) docs/batch2_final256_summary.json
 \begin{table}[H]
   \centering
-  \footnotesize
-  \setlength{\tabcolsep}{3pt}
-  \caption{Paired tests, 8 vs 64 latent dimensions, locked final test sets. Goals: subgoals reached per episode. Interval: 95\,\% bootstrap interval of A $-$ B. S sonar, C camera, S+C sonar and camera, Priv.\ privileged; 8 and 64 latent dimensions. Bold: significant at $p < 0.05$.}
+  \scriptsize
+  \setlength{\tabcolsep}{2.5pt}
+  \caption{Paired tests, 8 vs 64 latent dimensions, locked final test sets. Goals: subgoals reached per episode; Interval: 95\,\% bootstrap interval of A $-$ B; C: camera; S+C: sonar and camera; 8 and 64: latent dimensions. Bold: significant at $p < 0.05$.}
   \label{tab:paired-latent}
   \begin{tabular}{@{}llllllrrrll@{}}
     \toprule

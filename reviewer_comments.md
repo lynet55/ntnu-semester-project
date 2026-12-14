@@ -30,8 +30,8 @@
     > To the best of the authors' knowledge, limited work has investigated recurrent reinforcement learning policies that explicitly fuse depth-image and forward-looking sonar features for underwater navigation. In particular, the contribution of recurrent memory to navigation performance under partial observability and across different environmental geometries remains insufficiently understood.
 
   </details>
-- [ ] **p. 2 (Abbreviations)** ([pdf](zotero://open-pdf/library/items/AV4S85HW?page=7&annotation=2WKPW6VZ)) — On `"PPO"`: Make sure to define all abbreviations the first time they are used.
-- [ ] **p. 2 (Contributions)** ([pdf](zotero://open-pdf/library/items/AV4S85HW?page=7&annotation=6T47HZJY)) — On `"C3"`: Add a 4th contribution discussing why this work is important for autonomous operations with UUVs in complex environments.
+- [x] **p. 2 (Abbreviations)** ([pdf](zotero://open-pdf/library/items/AV4S85HW?page=7&annotation=2WKPW6VZ)) — On `"PPO"`: Make sure to define all abbreviations the first time they are used.
+- [x] **p. 2 (Contributions)** ([pdf](zotero://open-pdf/library/items/AV4S85HW?page=7&annotation=6T47HZJY)) — On `"C3"`: Add a 4th contribution discussing why this work is important for autonomous operations with UUVs in complex environments.
   <details>
   <summary>Reviewer 1's suggested wording for C4</summary>
 
@@ -54,10 +54,10 @@
 
 #### Front Matter & Introduction (pp. 1–2)
 
-- [ ] **p. 1 (Abstract / Title)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=1&annotation=U832J6E8)) — On `"using depth and sonar"`: Specify `"using camera depth and forward-looking sonar"`.
-- [ ] **p. 1 (Introduction)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=6&annotation=T85268GH)) — On `"the question is therefore which onboard sensors can provide the three-dimensional information needed for collision-free navigation"` (also repeated as a standalone note on p. 1): Good statement, but the next two paragraphs describe options without a clear answer. State your opinion before continuing to RL: *"The combination of FLS and depth camera seems to provide a reliable navigation information."*
+- [x] **p. 1 (Abstract / Title)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=1&annotation=U832J6E8)) — On `"using depth and sonar"`: Specify `"using camera depth and forward-looking sonar"`.
+- [x] **p. 1 (Introduction)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=6&annotation=T85268GH)) — On `"the question is therefore which onboard sensors can provide the three-dimensional information needed for collision-free navigation"` (also repeated as a standalone note on p. 1): Good statement, but the next two paragraphs describe options without a clear answer. State your opinion before continuing to RL: *"The combination of FLS and depth camera seems to provide a reliable navigation information."*
 - [x] **p. 1 (Introduction)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=6&annotation=JDM8LGKL)) — On `"depth image offers"`: Specify `"depth image from camera offers..."`.
-- [ ] **p. 2 (Research Questions)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=7&annotation=GFAZHVYE), [pdf](zotero://open-pdf/library/items/U27A55R2?page=7&annotation=9P6KX7FF)) — On `"RQ1"` and `"compressed depth images"`: Mention `"depth compression"` in the preceding paragraphs before introducing it in RQ1.
+- [x] **p. 2 (Research Questions)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=7&annotation=GFAZHVYE), [pdf](zotero://open-pdf/library/items/U27A55R2?page=7&annotation=9P6KX7FF)) — On `"RQ1"` and `"compressed depth images"`: Mention `"depth compression"` in the preceding paragraphs before introducing it in RQ1.
 
 #### Background & Theory (pp. 4–10)
 
@@ -104,26 +104,26 @@
   </details>
 - [x] **p. 9 (Typo — GNSS)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=14&annotation=EH87NIZX)) — Fix `"GNNS"` → `"GNSS"`.
 - [x] **p. 9 (Typo — Doppler, 2×)** ([pdf 1](zotero://open-pdf/library/items/U27A55R2?page=14&annotation=Q4ST4WP5), [pdf 2](zotero://open-pdf/library/items/U27A55R2?page=14&annotation=WL348KWD)) — Fix both occurrences of `"Dobbler"` → `"Doppler"`.
-- [ ] **p. 9 (3D FLS note)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=14&annotation=Q8QQIPBK)) — On `"Multi-beam forward-looking sonar"`: State somewhere that *"A 3D forward-looking sonar is a useful alternative to depth camera and the proposed study may be directly implemented based only on such sensor."*
+- [x] **p. 9 (3D FLS note)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=14&annotation=Q8QQIPBK)) — On `"Multi-beam forward-looking sonar"`: State somewhere that *"A 3D forward-looking sonar is a useful alternative to depth camera and the proposed study may be directly implemented based only on such sensor."* *(Covered in Introduction Sec. 1.1 and Conclusion / Future Work.)*
 - [x] **p. 9 (Grammar)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=14&annotation=Q3NYXNHL)) — Change `"cameras are heavy effected by the water quality"` → `"Camera performance is heavily affected by water quality."`
 - [x] **p. 9 (Typo — actuator)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=14&annotation=ZICLFR4K)) — Fix `"actutor"` → `"actuator"`.
-- [ ] **p. 10 (MarineGym & Sonar Emulation)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=15&annotation=C3A4NLL9)) — On `"Sonar emulation is also not supported by MarineGym, and is usually implemented manually as raycast (Source)."`: Replace placeholder `(Source)` and rewrite:
+- [x] **p. 10 (MarineGym & Sonar Emulation)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=15&annotation=C3A4NLL9)) — On `"Sonar emulation is also not supported by MarineGym, and is usually implemented manually as raycast (Source)."`: Replace placeholder `(Source)` and rewrite:
   > *"MarineGym’s currently verified environments do not include sonar-based tasks; the project documentation (https://github.com/Marine-RL/MarineGym) lists them as under development. Sonar simulation therefore requires a separate sensor model. One common approach is geometric raycasting, which approximates sonar returns from scene intersections, although it does not model acoustic propagation in full (https://scholarsarchive.byu.edu/cgi/viewcontent.cgi?article=12176&context=etd)."*
 
 #### Related Work & Methodology (pp. 12–25)
 
-- [ ] **p. 12 (Clarity / Grammar)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=17&annotation=7WEB34JF)) — On `"The difficult applications of VAEs in the context of underwater navigation is limited..."`: Rewrite for clarity:
+- [x] **p. 12 (Clarity / Grammar)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=17&annotation=7WEB34JF)) — On `"The difficult applications of VAEs in the context of underwater navigation is limited..."`: Rewrite for clarity:
   > *"Due to the challenges of the underwater domain, the application of VAEs in underwater navigation remains limited. Instead, most existing works rely on standard convolutional encoders, utilizing architectures such as ResNet-8 (Manderson et al., 2020), ResNet-10 (Shafer and Gal, 2026), or simple convolutional layers to project features into a 1D vector (J. Yang et al., 2025)."*
 - [x] **p. 13 (Grammar)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=18&annotation=LE67RNAH)) — Change `"divided three"` → `"divided into three"`.
-- [ ] **p. 13 (Missing example)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=18&annotation=GBQY5XTA)) — On `"examples"`: State clearly which are the 3 examples (reviewer only sees two in the text below).
-- [ ] **p. 14 (Abbreviation / Phrasing)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=19&annotation=CRTLHF6H)) — Replace `"Voronoi planner (with RRT fallback)"` → `"Voronoi planner using Rapidly-exploring Random Tree (RRT) fallback"`.
+- [x] **p. 13 (Missing example)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=18&annotation=GBQY5XTA)) — On `"examples"`: State clearly which are the 3 examples (reviewer only sees two in the text below).
+- [x] **p. 14 (Abbreviation / Phrasing)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=19&annotation=CRTLHF6H)) — Replace `"Voronoi planner (with RRT fallback)"` → `"Voronoi planner using Rapidly-exploring Random Tree (RRT) fallback"`.
 - [x] **p. 14 (Typo)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=19&annotation=M2F86CPR)) — On `"e d"`: Change to `"were"` (check context in PDF).
-- [ ] **p. 14 (Phrasing)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=19&annotation=K6N3VBYX)) — Change `"policy is proposed"` → `"is here proposed"` to emphasize this work.
-- [ ] **p. 16 (Notation check)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=21&annotation=4N6TP9TZ)) — On `"(·; w_V)"`: Check whether this should be written explicitly as $V(x_t, s_t^{\text{priv}}; w_V)$.
-- [ ] **p. 16 (Limitation / Future Work)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=21&annotation=TQKJ5W3N)) — On `"velocity commands are treated as instantaneous"`: Discuss this as a limitation for real field applications and address it in Future Work.
-- [ ] **p. 16 (Notation formatting)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=21&annotation=PQZW3BHM)) — On `"∆p^b_{goal,t} is the goal position relative to the vehicle in {b} scaled by 0.1, ..."`: Consider listing each symbol definition immediately after the table starting with *"where xxx is ..., yyy is ..."*.
-- [ ] **p. 16 (Clarification question)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=21&annotation=NEXKW6RN)) — On `"the goal vector"`: Clarify in the text whether the goal vector is constant in World coordinates during the simulation.
-- [ ] **p. 20 (Figures 9 & 10 Captions — AI-assisted)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=25&annotation=KBKTPEYK)) — Fix minor grammatical issues in Figure 10's caption and make terminology/notation consistent across Figure 9 and Figure 10 (views, dataset splits & boundaries, `"hull clearance"`, American English spelling, and math notation $\{n\}$, $R_t^{\text{img}}$, $D_t$).
+- [x] **p. 14 (Phrasing)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=19&annotation=K6N3VBYX)) — Change `"policy is proposed"` → `"is here proposed"` to emphasize this work.
+- [x] **p. 16 (Notation check)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=21&annotation=4N6TP9TZ)) — On `"(·; w_V)"`: Check whether this should be written explicitly as $V(x_t, s_t^{\text{priv}}; w_V)$. *(Already written explicitly as $V(\mathbf{x}_t, \mathbf{s}^{\mathrm{priv}}_t; \mathbf{w}_V)$ in `Method.tex` Sec. Policy input once symbols are introduced.)*
+- [x] **p. 16 (Limitation / Future Work)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=21&annotation=TQKJ5W3N)) — On `"velocity commands are treated as instantaneous"`: Discuss this as a limitation for real field applications and address it in Future Work.
+- [x] **p. 16 (Notation formatting)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=21&annotation=PQZW3BHM)) — On `"∆p^b_{goal,t} is the goal position relative to the vehicle in {b} scaled by 0.1, ..."`: Consider listing each symbol definition immediately after the table starting with *"where xxx is ..., yyy is ..."*.
+- [x] **p. 16 (Clarification question)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=21&annotation=NEXKW6RN)) — On `"the goal vector"`: Clarify in the text whether the goal vector is constant in World coordinates during the simulation.
+- [x] **p. 20 (Figures 9 & 10 Captions — AI-assisted)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=25&annotation=KBKTPEYK)) — Fix minor grammatical issues in Figure 10's caption and make terminology/notation consistent across Figure 9 and Figure 10 (views, dataset splits & boundaries, `"hull clearance"`, American English spelling, and math notation $\{n\}$, $R_t^{\text{img}}$, $D_t$).
   <details>
   <summary>Reviewer 2's AI-suggested LaTeX captions for Figures 9 and 10</summary>
 
@@ -147,8 +147,8 @@
   ```
 
   </details>
-- [ ] **p. 22 (Sentence length — AI comment)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=27&annotation=BRDLAUSX)) — On `"Table 3 summarises the actor architecture and tunable parameters, together with the memoryless MLP baseline (the same actor without the GRU) used to test whether the task needs memory (Section 7.5), and the critic."`: Split or tighten the sentence so `"and the critic"` does not feel tacked on at the end.
-- [ ] **p. 25 (Clarification)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=30&annotation=DAMP7T69)) — On `"dynamics"`: Specify `"vehicle dynamics"` *(reviewer wrote `"vesicle dynamics"`, likely a typo for vehicle/vessel dynamics)*.
+- [x] **p. 22 (Sentence length — AI comment)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=27&annotation=BRDLAUSX)) — On `"Table 3 summarises the actor architecture and tunable parameters, together with the memoryless MLP baseline (the same actor without the GRU) used to test whether the task needs memory (Section 7.5), and the critic."`: Split or tighten the sentence so `"and the critic"` does not feel tacked on at the end.
+- [x] **p. 25 (Clarification)** ([pdf](zotero://open-pdf/library/items/U27A55R2?page=30&annotation=DAMP7T69)) — On `"dynamics"`: Specify `"vehicle dynamics"` *(reviewer wrote `"vesicle dynamics"`, likely a typo for vehicle/vessel dynamics)*.
 
 ### General Notes (No Action Required)
 

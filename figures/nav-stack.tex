@@ -75,5 +75,7 @@
   \draw[wire] (pol.south) -- node[lbl, right] {$\mathbf{a}_t$} (scl.north);
   \draw[wire] (scl.west) -- node[lbl, above] {$\boldsymbol{\nu}^{*}_t$} (ctrl.east);
   \draw[wire] (ctrl.west) -- node[lbl, above] {$\boldsymbol{\tau}$} (veh.east);
-  \draw[wire] (veh.west) -- (0,-3.75) -- node[lbl, left, pos=0.5] {$o_{t+1}$} (ins.south);
+  \draw[wire] (veh.west) -- (-1.65,-3.75) -- (-1.65,1.5) node[lbl, left, pos=0.35] {$o_{t+1}$} -- (cam.west);
+  \draw[wire] (-1.65,0.05) -- (fls.west);
+  \draw[wire] (-1.65,-1.65) -- (ins.west);
 \end{tikzpicture}
