@@ -21,17 +21,17 @@
   % ---------- Train & Test time region ----------
   \fill[vaeSignal!7, rounded corners=4pt] (-5.8, -0.05) rectangle (5.6, 4.10);
   \node[anchor=north west, text=vaeSignal, font=\scriptsize\bfseries] at (-5.65, 4.02)
-       {Train and test time (deployed)};
+       {Train and test time};
 
   % ---------- Training-only region ----------
   \draw[vaeMuted, line width=0.6pt, dash pattern=on 3pt off 2pt, rounded corners=4pt, fill=vaeMuted!5]
        (-5.8, -3.15) rectangle (5.6, -0.95);
   \node[anchor=south west, text=vaeMuted, font=\scriptsize\bfseries] at (-5.65, -3.08)
-       {Training only (discarded at test time)};
+       {Training only};
 
   % ---------- Nodes ----------
   \node[blk, fill=vaeSignal!18] (actor) at (-3.0, 1.55) {Actor (policy)\\$\pi_\theta(\mathbf{a}_t \mid o_{\le t})$};
-  \node[envblk, inner sep=4pt] (env) at (2.8, 1.55) {Environment\\(simulator / UUV)};
+  \node[envblk, inner sep=4pt] (env) at (2.8, 1.55) {Environment};
 
   \node[blk, fill=white, draw=vaeMuted] (critic) at (2.8, -1.95)
         {Critic (value)\\$V(\mathbf{s}_t;\mathbf{w}_V)$};
@@ -43,8 +43,8 @@
   \draw[wire] (env.north) -- ++(0, 0.35) -| node[lbl, above, pos=0.25] {observation $o_t$} (actor.north);
 
   % ---------- Training-only wires ----------
-  \draw[trainwire] (env.south) -- node[tlbl, right, align=left, pos=0.35] {state $\mathbf{s}_t$ (or $\mathbf{s}^{\mathrm{priv}}_t$),\\reward $R_t$} (critic.north);
+  \draw[trainwire] (env.south) -- node[tlbl, right=3pt, align=left, pos=0.62] {state $\mathbf{s}_t$ (or $\mathbf{s}^{\mathrm{priv}}_t$),\\reward $R_t$} (critic.north);
   \draw[trainwire] (critic.west) -- node[tlbl, above] {value $V_t$, TD error $\delta_t$} (upd.east);
-  \draw[trainwire] (upd.north) -- node[tlbl, left, align=right, pos=0.45] {policy gradient\\update $\theta$} (actor.south);
+  \draw[trainwire] (upd.north) -- node[tlbl, left=3pt, align=right, pos=0.38] {policy gradient\\update $\theta$} (actor.south);
   \draw[trainwire] ([yshift=-0.22cm]upd.east) -- node[tlbl, below] {value loss update $\mathbf{w}_V$} ([yshift=-0.22cm]critic.west);
 \end{tikzpicture}

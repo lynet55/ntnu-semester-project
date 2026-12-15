@@ -47,8 +47,8 @@ Underwater, however, a camera sees only a small part of the scene. Scattering an
 % RQ1-RQ2 follow the locked final256 evaluation (uuv-rl-env docs/batch2_final256_report.md, Sec. 2).
 Motivated by the success of learned navigation from depth images on aerial and legged robots, this project adapts a compressed-depth policy to an underwater vehicle with a forward-looking sonar, and investigates when the two sensors complement each other and what role internal policy memory plays. This leads to the following research questions:
 \begin{description}
-    \item[RQ1] When does fusing compressed depth images with a planar forward-looking sonar improve a learned UUV navigation policy over either sensor alone, in scenes that require vertical manoeuvres (openings in walls), open 3D clutter and planar 2D clutter?
-    \item[RQ2] How does internal policy memory (memoryless versus recurrent policies) affect navigation and obstacle avoidance under underwater partial observability, and in which scenes and sensor configurations is it required?
+    \item[RQ1] When does fusing compressed depth images with a planar forward-looking sonar improve a learned UUV navigation policy over either sensor alone, in scenes that require vertical manoeuvres, open 3D clutter and planar 2D clutter?
+    \item[RQ2] How does internal policy memory affect navigation and obstacle avoidance under underwater partial observability, and in which scenes and sensor configurations is it required?
 \end{description}
 
 \subsection{Contributions}
@@ -59,7 +59,7 @@ Motivated by the success of learned navigation from depth images on aerial and l
 The main contributions of this project are:
 \begin{description}
     \item[C1] An adaptation of a compressed-depth navigation pipeline (Section~\ref{sec:rw-representation}) to a BlueROV2 UUV in GPU-parallel simulation, fusing compressed depth features with forward-looking sonar readings under a custom asymmetric actor-critic DRL implementation. (RQ1, RQ2)
-    \item[C2] An empirical analysis on locked test sets comparing sonar, camera and fused policies across scenes with vertical openings, open 3D clutter and planar 2D clutter (RQ1), and comparing memoryless versus recurrent policies with memory-reset ablations (RQ2).
+    \item[C2] An empirical analysis on locked test sets comparing sonar, camera and fused policies across scenes with vertical openings, open 3D clutter and planar 2D clutter (RQ1), and comparing memoryless versus recurrent policies (RQ2).
     \item[C3] A lightweight NVIDIA Warp ray-casting backend for both the forward-looking sonar and depth camera integrated into MarineGym, together with fixed single-goal and balanced multi-goal evaluation benchmarks for testing partial observability. (RQ1, RQ2)
     \item[C4] Practical insights into how multimodal perception and internal policy memory support autonomous UUV navigation in cluttered, partially observable 3D environments, clarifying when a depth camera adds value beyond a planar sonar and providing a foundation for more reliable autonomous underwater inspection. (RQ1, RQ2)
 \end{description}
@@ -68,7 +68,7 @@ The main contributions of this project are:
 \label{sec:scope}
 The work is limited to simulation, and no experiments are performed on a real vehicle. In this work, the BlueROV2, a compact open-frame hovering platform, is modelled without tether dynamics as an autonomous hovering UUV for cluttered three-dimensional navigation. The policy is trained and evaluated in generic obstacle environments, which serve as a stand-in for cluttered, close-proximity settings such as net pens, rather than a model of a specific site. This work does not model visual disturbances from the underwater environment, such as turbidity, scattering and light attenuation, on the depth images, and noise on the sonar returns is also not considered. Ocean currents and external environmental disturbances are not taken into account. Furthermore, because this work serves as a proof of concept under limited computational resources, hyperparameter and design-parameter tuning is kept to a reasonable extent rather than pursuing an exhaustive search, and training is limited to at most two random seeds for the main comparisons (and a single seed for secondary baselines).
 
-The scope of this work is also limited to the use of a forward-looking sonar (FLS) and a forward-facing depth camera, even though other exteroceptive sensors such as sideways- and downward-pointing sonars are relevant for cluttered 3D underwater navigation. Both the sonar and the depth camera are sampled synchronously at the policy decision rate of \SI{6.25}{\hertz} (every \SI{0.16}{\second}); asynchronous sensor readings and measurement latency are omitted in this simplified simulation setup.
+The scope of this work is also limited to the use of a forward-looking sonar (FLS) and a forward-facing depth camera, even though other exteroceptive sensors such as sideways- and downward-pointing sonars are relevant for cluttered 3D underwater navigation. Both the sonar and the depth camera are sampled synchronously at the policy decision rate of \SI{6.25}{\hertz}; asynchronous sensor readings and measurement latency are omitted in this simplified simulation setup.
 
 \subsection{Outline}
 \label{sec:outline}

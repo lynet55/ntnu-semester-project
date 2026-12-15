@@ -59,7 +59,7 @@ In \textit{actor-critic} methods \parencite[Ch.~13]{sutton2018reinforcement}, bo
 
 Modern continuous-control actor-critic algorithms fall into two main families: \textit{on-policy} methods such as Proximal Policy Optimization (PPO) \parencite{schulman2017ppo}, which update the policy from fresh rollouts collected by the current policy, and \textit{off-policy} methods such as Soft Actor-Critic (SAC) \parencite{haarnoja2018soft}, which reuse past transitions from a replay buffer. While SAC generally achieves higher sample efficiency when environment interaction is expensive, PPO is simpler to tune, scales cleanly across large numbers of parallel GPU-simulated environments, and avoids the stale-hidden-state difficulties of training recurrent policies from off-policy replay buffers.
 
-\paragraph{Proximal Policy Optimization and GAE}
+\paragraph{Proximal Policy Optimization}
 Because on-policy rollouts are discarded after each update, reusing a collected batch for multiple gradient epochs improves data efficiency. Doing so requires correcting for the distribution shift between the data-collecting policy $\pi_{\theta_{\mathrm{old}}}$ and the updated policy $\pi_\theta$ via the importance-sampling probability ratio
 \begin{beqn}
   \kappa_t(\theta) = \frac{\pi_\theta(\mathbf{a}_t \mid \mathbf{s}_t)}{\pi_{\theta_{\mathrm{old}}}(\mathbf{a}_t \mid \mathbf{s}_t)}.
@@ -100,7 +100,7 @@ Training policies from partial or high-dimensional observations in simulation is
 Applying asymmetric actor-critic training to PPO yields \textit{Asymmetric PPO (APPO)}, a standard sim-to-real paradigm for partially observable robotic control \parencite{andrychowicz2020learning}. The clipped policy objective in Equation~\eqref{eq:ppo-clip} is unchanged while the actor acts on deployable observations, whereas the TD residuals, GAE advantages, and value loss in Equations~\eqref{eq:ppo-value} and \eqref{eq:ppo-td}-\eqref{eq:ppo-gae} are computed using the privileged critic $V_t = V(o_t, \mathbf{s}^{\mathrm{priv}}_t; \mathbf{w}_V)$. Algorithm~\ref{alg:appo} summarises the Asymmetric PPO procedure. When the actor is implemented as a recurrent network, the algorithm remains unchanged except that minibatches are drawn as contiguous trajectory chunks rather than shuffled single transitions so that hidden states are propagated across time steps and reset at episode boundaries.
 
 \begin{algorithm}[H]
-\caption{Asymmetric Proximal Policy Optimization (APPO) \parencite{schulman2017ppo, pinto2018asymmetric, andrychowicz2020learning}.}
+\caption{Asymmetric Proximal Policy Optimization (APPO) \parencite{andrychowicz2020learning}.}
 \label{alg:appo}
 \begin{algorithmic}[1]
 \State Initialise actor parameters $\theta$, privileged critic parameters $\mathbf{w}_V$, and $\theta_{\mathrm{old}} \leftarrow \theta$
@@ -125,6 +125,9 @@ Applying asymmetric actor-critic training to PPO yields \textit{Asymmetric PPO (
 \end{algorithmic}
 \end{algorithm}
 
+\paragraph{Curriculum learning}
+When a control task is too difficult for an untrained policy to obtain informative rewards early in training, \textit{curriculum learning} orders training experiences from easier to progressively harder instances \parencite{bengio2009curriculum}. Starting with simplified geometries lets the policy acquire basic goal-directed motion before confronting dense obstacles, speeding up convergence and helping optimisation avoid poor local minima.
+
 
 \subsection{Recurrent policies}
 \label{sec:recurrent}
@@ -145,7 +148,7 @@ where the transition module $f$ shares its weights across all time steps (Figure
     \label{fig:rnn}
 \end{figure}
 
-A well-known limitation of standard RNNs is their difficulty capturing long-term dependencies. During backpropagation through time, repeated multiplication by the recurrent weight Jacobian causes gradients to shrink exponentially (\textit{vanishing gradients}) or grow uncontrollably (\textit{exploding gradients}), leading to unstable optimisation and preventing information from persisting across long horizons.
+A well-known limitation of standard RNNs is their difficulty capturing long-term dependencies. During backpropagation through time, repeated multiplication by the recurrent weight Jacobian causes gradients to shrink exponentially toward zero or grow uncontrollably, leading to unstable optimisation and preventing information from persisting across long horizons.
 
 Long Short-Term Memory (LSTM) networks \parencite{hochreiter1997long} address vanishing gradients by introducing a dedicated cell state $\mathbf{c}_t$ updated through additive, linear paths regulated by learned sigmoid gates that control what information is retained, written, or output. The Gated Recurrent Unit (GRU) \parencite{cho2014learning} simplifies this mechanism by merging the cell and hidden states into a single vector $\mathbf{h}_t$ and combining the forget and input gates into a single update gate (Figure~\ref{fig:gru}). At each step, the GRU computes
 \begin{balign}
@@ -171,7 +174,7 @@ Training deep RL policies directly on raw depth images $D_t \in [0,1]^{H \times 
 \paragraph{Autoencoders}
 An \textit{autoencoder} (AE) learns such a compression without supervision by coupling two neural networks through a low-dimensional bottleneck \parencite{hinton2006reducing}. A deterministic encoder maps the input to a latent code $\mathbf{z}_t = E(D_t; \mathbf{w}_{\mathrm{enc}})$, and a decoder maps the latent back to an image reconstruction $\hat{D}_t = \mathrm{Dec}(\mathbf{z}_t; \mathbf{w}_{\mathrm{dec}})$. Both networks are trained jointly by minimising a reconstruction loss between the input and its reconstruction, typically the squared $\ell_2$ error $\lVert D_t - \hat{D}_t \rVert_2^2$. Because the bottleneck restricts information capacity, the encoder must preserve the dominant spatial structure of $D_t$ while discarding redundancy. For image inputs, convolutional encoders and transposed-convolutional decoders exploit local spatial structure and weight sharing across pixels, improving geometric representation compared to fully connected layers \parencite{masci2011stacked}. However, a standard AE places no regularity constraint on the geometry of the latent space: similar depth images need not map to nearby or smoothly varying latent vectors, which can hinder generalisation when the latent is fed to a downstream control policy.
 
-\paragraph{Variational Autoencoders and the ELBO}
+\paragraph{Variational Autoencoders}
 A \textit{Variational Autoencoder} (VAE) \parencite{kingma2014auto, rezende2014stochastic} resolves this by formulating the bottleneck probabilistically. Rather than outputting a single point, the encoder parametrises an approximate posterior distribution $q(\mathbf{z} \mid D_t; \mathbf{w}_{\mathrm{enc}})$ over the latent space, paired with an isotropic Gaussian prior $p(\mathbf{z}) = \mathcal{N}(\mathbf{0}, \mathbf{I})$. In practice, $q$ is chosen as a diagonal Gaussian whose mean $\boldsymbol{\mu}^{\mathrm{VAE}}_t \in \mathbb{R}^{d_{\mathrm{VAE}}}$ and standard deviation $\boldsymbol{\sigma}^{\mathrm{VAE}}_t \in \mathbb{R}_{>0}^{d_{\mathrm{VAE}}}$ are predicted by the encoder network (Figure~\ref{fig:vae}):
 \begin{beqn}
   q(\mathbf{z} \mid D_t; \mathbf{w}_{\mathrm{enc}})
@@ -184,19 +187,16 @@ Sampling $\mathbf{z} \sim q(\mathbf{z} \mid D_t; \mathbf{w}_{\mathrm{enc}})$ dir
   \qquad \boldsymbol{\xi} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}),
   \label{eq:vae-reparam}
 \end{beqn}
-where $\odot$ denotes the Hadamard product. Because stochasticity is isolated in $\boldsymbol{\xi}$, gradients flow directly into $\boldsymbol{\mu}^{\mathrm{VAE}}_t$, $\boldsymbol{\sigma}^{\mathrm{VAE}}_t$, and $\mathbf{w}_{\mathrm{enc}}$.
+Because stochasticity is isolated in $\boldsymbol{\xi}$, gradients flow directly into $\boldsymbol{\mu}^{\mathrm{VAE}}_t$, $\boldsymbol{\sigma}^{\mathrm{VAE}}_t$, and $\mathbf{w}_{\mathrm{enc}}$.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=1.0\linewidth]{figures/vae.pdf}
-    \caption{Canonical VAE architecture mapping input $X$ through encoder $q(\mathbf{z}\mid X; \mathbf{w}_{\mathrm{enc}})$ and reparameterised latent $\mathbf{z}$ with $\boldsymbol{\xi} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$ to reconstruction $\hat{X}$.}
+    \includegraphics[width=0.75\linewidth]{figures/vae.pdf}
+    \caption{Canonical VAE architecture mapping input $X$ through encoder $q(\mathbf{z}\mid X; \mathbf{w}_{\mathrm{enc}})$ and reparameterised latent $\mathbf{z}$ with $\boldsymbol{\xi} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$ to reconstruction $\hat{X}$. Adapted from \textcite{kingma2014auto, doersch2016tutorial}.}
     \label{fig:vae}
 \end{figure}
 
-Because the marginal log-likelihood $\log p(D_t)$ is intractable, the VAE is trained by maximising a variational lower bound on it, the \textit{evidence lower bound} (ELBO) \parencite{kingma2014auto, doersch2016tutorial}. Under a Gaussian observation model, minimising the negative ELBO balances expected reconstruction error against the Kullback-Leibler (KL) divergence between the approximate posterior and the prior.
-
-\paragraph{$\beta$-VAE, latent regularisation, and posterior collapse}
-Extending the standard ELBO, the $\beta$-VAE \parencite{higgins2017beta} weights the KL divergence by a scalar hyperparameter $\beta > 0$:
+Because the marginal log-likelihood $\log p(D_t)$ is intractable, the VAE is trained by maximising a variational lower bound on it, the \textit{evidence lower bound} (ELBO) \parencite{kingma2014auto, doersch2016tutorial}. Under a Gaussian observation model, minimising the negative ELBO balances expected reconstruction error against the Kullback-Leibler (KL) divergence between the approximate posterior and the prior. Extending the standard ELBO, the $\beta$-VAE \parencite{higgins2017beta} weights the KL divergence by a scalar hyperparameter $\beta > 0$:
 \begin{beqn}
   \mathcal{L}^{\mathrm{VAE}}(\mathbf{w}_{\mathrm{enc}}, \mathbf{w}_{\mathrm{dec}})
     = \underbrace{\mathbb{E}_{q(\mathbf{z}\mid D_t;\,\mathbf{w}_{\mathrm{enc}})}\bigl[\lVert D_t - \hat{D}_t \rVert_2^2\bigr]}_{\Lc{rec}}
@@ -205,22 +205,8 @@ Extending the standard ELBO, the $\beta$-VAE \parencite{higgins2017beta} weights
 \end{beqn}
 where $\hat{D}_t = \mathrm{Dec}(\mathbf{z}; \mathbf{w}_{\mathrm{dec}})$ is the reconstructed image. Setting $\beta = 1$ recovers the standard VAE objective. Increasing $\beta$ penalises deviations from the isotropic prior more strongly, encouraging a smoother and more disentangled latent space at the cost of higher reconstruction error, whereas smaller $\beta$ prioritises reconstruction fidelity.
 
-For a diagonal Gaussian posterior and standard-normal prior, the KL divergence admits a closed-form sum over individual latent dimensions $j \in \{1, \dots, d_{\mathrm{VAE}}\}$ \parencite{kingma2014auto}:
-\begin{beqn}
-  D_{\mathrm{KL}}\!\bigl(q(\mathbf{z} \mid D_t; \mathbf{w}_{\mathrm{enc}})\,\Vert\,\mathcal{N}(\mathbf{0}, \mathbf{I})\bigr)
-    = -\frac{1}{2}\sum_{j=1}^{d_{\mathrm{VAE}}} \Bigl(1 + \log\bigl((\sigma^{\mathrm{VAE}}_{t,j})^2\bigr) - (\mu^{\mathrm{VAE}}_{t,j})^2 - (\sigma^{\mathrm{VAE}}_{t,j})^2\Bigr).
-  \label{eq:vae-kl}
-\end{beqn}
-Under KL regularisation, dimensions that are not needed to explain the training data can undergo \textit{posterior collapse}, where $q(z_j \mid D_t) \approx \mathcal{N}(0, 1)$ and the per-dimension KL term approaches zero. Such collapsed dimensions carry negligible information about $D_t$ and act as uninformative noise if passed unmodified to a policy, whereas dimensions with high average KL divergence encode the active geometric factors of variation, a property used in Section~\ref{sec:policy-input} to prune the latent representation.
-
 \paragraph{Encoder-only deployment for control}
-Once representation learning is complete, the decoder is no longer needed: its sole role is to provide the reconstruction signal that shapes the latent space during pre-training, analogous to how the critic is discarded after actor-critic training (Figure~\ref{fig:actor-critic}). At policy training and deployment time, the encoder weights $\mathbf{w}_{\mathrm{enc}}$ are kept frozen so that the observation distribution remains stationary \parencite{raffin2019decoupling}, and the policy receives the deterministic posterior mean $\boldsymbol{\mu}^{\mathrm{VAE}}_t$ rather than a stochastic sample $\mathbf{z}$, avoiding unnecessary variance in the policy input. Furthermore, while Equation~\eqref{eq:vae-loss} reconstructs the raw depth image $D_t$, the decoder target can be replaced by a task-specific representation, in this work, the collision image introduced next.
-
-\subsection{Collision images}
-
-\subsection{Mapless navigation}
-\label{sec:mapless-navigation}
-% TODO: write section on mapless navigation.
+Once representation learning is complete, the decoder is no longer needed: its sole role is to provide the reconstruction signal that shapes the latent space during pre-training, analogous to how the critic is discarded after actor-critic training (Figure~\ref{fig:actor-critic}). At policy training and deployment time, the encoder weights $\mathbf{w}_{\mathrm{enc}}$ are kept frozen so that the observation distribution remains stationary \parencite{raffin2019decoupling}, and the policy receives the deterministic posterior mean $\boldsymbol{\mu}^{\mathrm{VAE}}_t$ rather than a stochastic sample $\mathbf{z}$, avoiding unnecessary variance in the policy input. Furthermore, while Equation~\eqref{eq:vae-loss} reconstructs the raw depth image $D_t$, the decoder target can be replaced by a task-specific representation, in this work, the collision image described in Section~\ref{sec:depth-encoder}.
 
 \subsection{Underwater vehicle model}
 \paragraph{Types of UUVs}
@@ -230,7 +216,7 @@ Unmanned underwater vehicles (UUVs) are commonly divided into remotely operated 
 In close-proximity inspection around subsea structures, tethered ROVs remain widely used because the umbilical provides continuous power, live video feedback for human supervision and straightforward vehicle recovery \parencite{ridao2015intervention}. However, the tether introduces hydrodynamic drag, limits operational range, requires a surface support vessel and creates a risk of snagging or entanglement in cluttered environments \parencite{ridao2015intervention, amundsen2024aquaculture}. Tetherless navigation removes these constraints and enables more flexible and persistent subsea operations, but introduces strict autonomy requirements: because radio signals attenuate rapidly underwater and acoustic communication links have low bandwidth and high latency, real-time human teleoperation is not viable, while onboard batteries constrain mission endurance \parencite{sahoo2019auv, ridao2015intervention}. Operating without a tether therefore requires reliable onboard perception, local path planning and obstacle avoidance.
 
 \paragraph{Sensor suite}
-Sensors used for navigation in underwater environments have limited visibility and are limited to the use of acoustic based sensors as electromagnetic waves attenuate in water making satellite systems (GNSS) like GPS of little use once submerged \parencite{bogue2015underwater, haugalokken2024lowcost}. Notably visibility gets worse with depth, and debris in the water will also decrease camera visibility \parencite{evjemo2025aquaculture}. Sensors used for localization used in UUVs are therefore sensors such as ultra-short baseline (USBL), Doppler Velocity Logger (DVL) and sonar \parencite{evjemo2025aquaculture}. USBL works by calculating the reception time of the acoustic signal transmissions sent by the transponder and received by the transceivers \parencite{evjemo2025aquaculture}. A DVL sends acoustic beams at a surface and measures the Doppler shift on the returned beams, and the velocity relative to the object reflecting the beams is derived \parencite{evjemo2025aquaculture}. Mechanical scanning (Imaging) sonars, use a single narrow beam rotated by a stepper motor to build up a 2D acoustic image of the surroundings. These require time to generate a good image, as increasing the step angle of the motor gives faster scans but crude results. Mechanical sensors may also produce smeared images if the vehicle moves between scans. The Multi-beam forward-looking sonar (FLS) improves this, as it returns an instant image in 2D by forming many beams at once and is therefore particularly useful when it comes to collision avoidance \parencite{bogue2015underwater}.
+Sensors used for navigation in underwater environments have limited visibility and are limited to the use of acoustic based sensors as electromagnetic waves attenuate in water making satellite systems (GNSS) like GPS of little use once submerged \parencite{bogue2015underwater, haugalokken2024lowcost}. Notably visibility gets worse with depth, and debris in the water will also decrease camera visibility \parencite{evjemo2025aquaculture}. Sensors used for localization used in UUVs are therefore sensors such as ultra-short baseline (USBL), Doppler Velocity Logger (DVL) and sonar \parencite{evjemo2025aquaculture}. USBL works by calculating the reception time of the acoustic signal transmissions sent by the transponder and received by the transceivers \parencite{evjemo2025aquaculture}. A DVL sends acoustic beams at a surface and measures the Doppler shift on the returned beams, and the velocity relative to the object reflecting the beams is derived \parencite{evjemo2025aquaculture}. Mechanical scanning (Imaging) sonars, use a single narrow beam rotated by a stepper motor to build up a 2D acoustic image of the surroundings. These require time to generate a good image, as increasing the step angle of the motor gives faster scans but crude results. Mechanical sensors may also produce smeared images if the vehicle moves between scans. The Multi-beam forward-looking sonar (FLS) improves this, as it returns an instant image in 2D by forming many beams at once and is therefore particularly useful when it comes to collision avoidance \parencite{bogue2015underwater}, while side-scan sonars image the seabed and lateral surroundings to the sides of the vehicle \parencite{paull2014auv}. Real acoustic sonars are nevertheless subject to multipath reflections, speckle and backscatter noise, and beam-directivity artefacts \parencite{paull2014auv, potokar2022sonar}.
 
 Vision based sensors like stereo- and mono camera solutions are also used on a UUV. The mono-camera is often well suited for low-light and used for inspection, while a stereo camera can be used for detection and relative localization of multiple objects, in addition to point cloud representations of the environment. However, camera performance is heavily affected by water quality, illumination and scattering/absorption effects \parencite{haugalokken2024lowcost}. The collected data may be applied to simultaneous localisation and mapping (SLAM), scene reconstruction and decision support for UUV operators \parencite{haugalokken2024lowcost}. Furthermore, internal states are measured using a inertial measurement unit (IMU) and vessel depth is usually inferred from a pressure sensor \parencite{evjemo2025aquaculture}.
 
@@ -238,15 +224,14 @@ Vision based sensors like stereo- and mono camera solutions are also used on a U
 \label{sec:marinegym}
 MarineGym \parencite{chu2025marinegym} is a GPU-accelerated framework for training control policies with RL for underwater robotics. MarineGym provides GPU native hydrodynamics, accounts for environmental disturbances, a toolkit for Domain Randomization (DR) and supports multiple UUV- and actuator models. Allowing for large-scale parallelisation of simulations, outperforming alternative simulators such as HoloOcean, DAVE and Stonefish which rely on CPU-based multiprocessing. MarineGym is built on NVIDIA Isaac Sim, a robotics simulator that combines the PhysX physics engine, RTX rendering and sensor simulation. In GPU mode, PhysX runs as CUDA kernels, so the rigid-body calculations are spread across the GPU's many cores. MarineGym accesses the simulation through Isaac Sim's tensor application programming interface (API), which lets PhysX and PyTorch share the same GPU memory. Because Isaac Sim has no native support for hydrodynamic forces, MarineGym adds a custom plugin, written as PyTorch tensor operations, that computes the hydrodynamic terms of Fossen's equations of motion and applies them to each vehicle at every simulation step. Physics, hydrodynamics and policy inference therefore all run on the GPU, and simulation data never has to be copied to the CPU between steps \parencite{chu2025marinegym}. While Isaac Sim provides native camera rendering, MarineGym's camera interface is not yet fully supported for RL environments, and sonar support is listed as under development in the project repository \parencite{marinegym2025repo}.
 
-\paragraph{BlueROV2 in MarineGym}
-The vehicle dynamics in MarineGym are handled by decomposing the dynamics into a rigid-body term handled by PhysX, the physics engine bundled with Isaac Sim, and a hydrodynamic term determined by Fossen's equation of motion \parencite{chu2025marinegym, fossen2021handbook}. The forces and torques from the hydrodynamic model are applied to the centroid of each submerged link at every simulation step, separate from the forces and torques introduced by the actuators.
-
-
-\begin{beqn}
-\boldsymbol{\tau} = \underbrace{\mathbf{M}_{RB}\dot{\boldsymbol{\nu}} + \mathbf{C}_{RB}(\boldsymbol{\nu})\boldsymbol{\nu} + \mathbf{g}_{RB}(\boldsymbol{\eta})}_{\text{Rigid-body term}} + \underbrace{\mathbf{M}_{A}\dot{\boldsymbol{\nu}} + \mathbf{C}_{A}(\boldsymbol{\nu})\boldsymbol{\nu} + \mathbf{D}(\boldsymbol{\nu})\boldsymbol{\nu} + \mathbf{g}_{A}(\boldsymbol{\eta})}_{\text{Hydrodynamic term}}
-\label{eq:dynamics}
-\end{beqn}
-Here $\boldsymbol{\tau}$ denotes the generalised forces and moments, $\boldsymbol{\eta}$ the vehicle pose, $\boldsymbol{\nu}$ the body-frame velocity, $\mathbf{M}_{RB}$ and $\mathbf{C}_{RB}(\boldsymbol{\nu})$ the rigid-body inertia and Coriolis matrices, $\mathbf{M}_A$ and $\mathbf{C}_A(\boldsymbol{\nu})$ the added-mass terms, $\mathbf{D}(\boldsymbol{\nu})$ the linear and quadratic damping, and $\mathbf{g}_{RB}(\boldsymbol{\eta})$ and $\mathbf{g}_A(\boldsymbol{\eta})$ the restoring forces from gravity and buoyancy.
+% \paragraph{BlueROV2 in MarineGym}
+% The vehicle dynamics in MarineGym are handled by decomposing the dynamics into a rigid-body term handled by PhysX, the physics engine bundled with Isaac Sim, and a hydrodynamic term determined by Fossen's equation of motion \parencite{chu2025marinegym, fossen2021handbook}. The forces and torques from the hydrodynamic model are applied to the centroid of each submerged link at every simulation step, separate from the forces and torques introduced by the actuators.
+%
+% \begin{beqn}
+% \boldsymbol{\tau} = \underbrace{\mathbf{M}_{RB}\dot{\boldsymbol{\nu}} + \mathbf{C}_{RB}(\boldsymbol{\nu})\boldsymbol{\nu} + \mathbf{g}_{RB}(\boldsymbol{\eta})}_{\text{Rigid-body term}} + \underbrace{\mathbf{M}_{A}\dot{\boldsymbol{\nu}} + \mathbf{C}_{A}(\boldsymbol{\nu})\boldsymbol{\nu} + \mathbf{D}(\boldsymbol{\nu})\boldsymbol{\nu} + \mathbf{g}_{A}(\boldsymbol{\eta})}_{\text{Hydrodynamic term}}
+% \label{eq:dynamics}
+% \end{beqn}
+% Here $\boldsymbol{\tau}$ denotes the generalised forces and moments, $\boldsymbol{\eta}$ the vehicle pose, $\boldsymbol{\nu}$ the body-frame velocity, $\mathbf{M}_{RB}$ and $\mathbf{C}_{RB}(\boldsymbol{\nu})$ the rigid-body inertia and Coriolis matrices, $\mathbf{M}_A$ and $\mathbf{C}_A(\boldsymbol{\nu})$ the added-mass terms, $\mathbf{D}(\boldsymbol{\nu})$ the linear and quadratic damping, and $\mathbf{g}_{RB}(\boldsymbol{\eta})$ and $\mathbf{g}_A(\boldsymbol{\eta})$ the restoring forces from gravity and buoyancy.
 
 \paragraph{FLS model}
 \label{sec:fls-model}
@@ -258,30 +243,9 @@ A multibeam forward-looking sonar (FLS) can be approximated by an analytic ray-c
   \label{fig:fls-beams}
 \end{figure}
 
-Each sub-ray $(j,k)$ has a unit direction vector $\mathbf{d}^b_{j,k} = [\cos\varepsilon_{k}\cos\tilde{\alpha}_{j,k},\; \cos\varepsilon_{k}\sin\tilde{\alpha}_{j,k},\; \sin\varepsilon_{k}]^\top$ in $\{b\}$ (with azimuth $\tilde{\alpha}_{j,k}$ and elevation $\varepsilon_k$), which is rotated into the inertial frame by the vehicle's attitude, $\mathbf{d}^n_{j,k} = \mathbf{R}^n_b(\boldsymbol{\Theta})\,\mathbf{d}^b_{j,k}$. For each sub-ray, the first intersection distance with the obstacle set $\mathcal{B}$ is
+Each sub-ray $(j,k)$ has a unit direction vector $\mathbf{d}^b_{j,k} = [\cos\varepsilon_{k}\cos\tilde{\alpha}_{j,k},\; \cos\varepsilon_{k}\sin\tilde{\alpha}_{j,k},\; \sin\varepsilon_{k}]^\top$ in $\{b\}$, with azimuth $\tilde{\alpha}_{j,k}$ and elevation $\varepsilon_k$, which is rotated into the inertial frame by the vehicle's attitude, $\mathbf{d}^n_{j,k} = \mathbf{R}^n_b(\boldsymbol{\Theta})\,\mathbf{d}^b_{j,k}$. For each sub-ray, the first intersection distance with the obstacle set $\mathcal{B}$ is
 \begin{balign}
 d_{j,k} &= \min \left\{ s > 0 \;:\; \mathbf{p}^n + s\,\mathbf{d}^n_{j,k} \in \mathcal{B} \right\}, \label{eq:sonar-subray}\\
 r_j &= \min\!\left(\{r_{\max}\} \cup \{ d_{j,k} \;:\; r_{\min} \le d_{j,k} \le r_{\max} \}\right), \label{eq:sonar-beam}
 \end{balign}
-where sub-ray hits nearer than $r_{\min}$ or farther than $r_{\max}$ are discarded and a beam with no valid hit reads $r_{\max}$. Taking the minimum over $k$ collapses all elevations within the vertical aperture onto a single range per bearing, reproducing the elevation ambiguity of a 2D multibeam FLS. In our GPU-accelerated NVIDIA Warp implementation (Algorithm~\ref{alg:fls-warp}), one thread per environment and sub-ray analytically tests intersections against all geometric primitives (boxes, cylinders, spheres, capsules, walls and seabed) directly in GPU memory without rebuilding meshes or bounding-volume hierarchies. The exact beam count, aperture and sub-ray discretisation used in this work are given in Section~\ref{sec:sonar-emulation}.
-
-\begin{algorithm}[htbp]
-\caption{Analytic GPU multi-sub-ray FLS ray casting (NVIDIA Warp).}
-\label{alg:fls-warp}
-\begin{algorithmic}[1]
-\Require Vehicle poses $(\mathbf{p}^n_e, \mathbf{R}^n_{b,e})$ and obstacle primitives $\mathcal{B}_e$ for $e \in \{1,\dots,E\}$; precomputed body-frame sub-ray unit directions $\{\mathbf{d}^b_{j,k}\}$ for $j \in \{0,\dots,N_r-1\}$, $k \in \{1,\dots,N_{\mathrm{sub}}\}$; range limits $[r_{\min}, r_{\max}]$.
-\For{each $(e, j, k)$ in parallel on GPU}
-    \State $\mathbf{d}^n_{e,j,k} \leftarrow \mathbf{R}^n_{b,e}\,\mathbf{d}^b_{j,k}$
-    \State $d_{e,j,k} \leftarrow \infty$
-    \For{each primitive $m \in \mathcal{B}_e$}
-        \State $s \leftarrow \mathrm{AnalyticFirstHit}(\mathbf{p}^n_e, \mathbf{d}^n_{e,j,k}, m)$
-        \If{$s < d_{e,j,k}$} $d_{e,j,k} \leftarrow s$ \EndIf
-    \EndFor
-    \If{$d_{e,j,k} < r_{\min}$ \textbf{or} $d_{e,j,k} > r_{\max}$} $d_{e,j,k} \leftarrow r_{\max}$ \EndIf
-\EndFor
-\For{each $(e, j)$ in parallel on GPU}
-    \State $r_{e,j} \leftarrow \min_{k \in \{1,\dots,N_{\mathrm{sub}}\}} d_{e,j,k}$ \Comment{Collapse elevation aperture to nearest return}
-\EndFor
-\State \Return $\mathbf{r}_e = [r_{e,0}, \dots, r_{e,N_r-1}]^\top$ for all $e$
-\end{algorithmic}
-\end{algorithm}
+where sub-ray hits nearer than $r_{\min}$ or farther than $r_{\max}$ are discarded and a beam with no valid hit reads $r_{\max}$. Taking the minimum over $k$ collapses all elevations within the vertical aperture onto a single range per bearing, reproducing the elevation ambiguity of a 2D multibeam FLS. In our GPU-accelerated NVIDIA Warp implementation, one thread per environment and sub-ray analytically tests intersections against all geometric primitives directly in GPU memory without rebuilding meshes or bounding-volume hierarchies. The exact beam count, aperture and sub-ray discretisation used in this work are given in Section~\ref{sec:sonar-emulation}.

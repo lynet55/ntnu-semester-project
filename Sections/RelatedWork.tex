@@ -69,12 +69,8 @@ Whereas the works above learn standalone mapless local policies, \textcite{deowa
 
 \subsection{Research gap}
 \label{sec:rw-gap}
+Looking at the previous related work, two gaps motivate the research questions in this project:
 \begin{itemize}
-    \item Compressed-depth navigation policies (Section~\ref{sec:rw-representation}) were demonstrated on aerial and
-          legged robots, with depth as the only exteroceptive input; they have not been
-          brought to UUVs or combined with sonar, and when a depth camera adds information that a planar forward-looking sonar lacks, across 2D and 3D underwater scenes, is not characterised. $\rightarrow$ RQ1
-    \item Underwater learned navigation keeps memory outside the policy (explicit maps)
-          or uses frame stacking; learned memory inside the policy, and the effect of
-          its architecture (memoryless MLP versus recurrent GRU), has not been
-          studied underwater. $\rightarrow$ RQ2
+    \item \textbf{Compressed-depth and sonar fusion for UUVs (RQ1):} Compressed-depth representations have been successfully adopted into the perception pipelines of aerial and legged robots for cluttered 3D navigation, and human operators routinely use onboard vision to pilot ROVs in confined underwater spaces. Despite this, compressed-depth policies have not been transferred to UUVs or combined with a planar forward-looking sonar. It therefore remains unclear how well such representations extend to the sensor modalities commonly used on UUVs, where the limitations of deep learning lie under these sensing constraints, and to what extent fusing depth and sonar can advance UUV autonomy.
+    \item \textbf{Internal policy memory in learning-based UUV navigation (RQ2):} Adding internal memory to learning-based UUV navigation policies has seen little exploration. Even where recurrent units have been used underwater, prior studies have largely omitted depth perception and have rarely examined 3D obstacle-avoidance partial observability with sequence-based training or systematically compared internal memory against a matched memoryless baseline across underwater scenes and sensor configurations.
 \end{itemize}
