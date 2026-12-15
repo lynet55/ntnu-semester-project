@@ -46,7 +46,7 @@
 
   % ---------- single recurrent policy block ----------
   \node[blk, fill=vaeSignal!16, minimum width=2.8cm, minimum height=1.25cm]
-       (pol) at (8.2,0) {Recurrent policy\\$\pi_\theta$};
+       (pol) at (8.2,0) {Recurrent policy\\$\pi_\theta(\mathbf{a}_t \mid o_{\le t})$};
   % recurrence self-loop: h_{t-1}
   \draw[wire] (pol.north east) ++(-0.35,0) -- ++(0,0.55) -- ++(-2.1,0)
         node[lbl, above, pos=0.5] {$\mathbf{h}_{t-1}$} -- ++(0,-0.55);
