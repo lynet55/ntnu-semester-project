@@ -25,7 +25,7 @@ Figure~\ref{fig:final-latent} and Table~\ref{tab:paired-latent} compare matched 
     \toprule
     Scene & Policy A & Policy B & Seed & Ckpt. & Metric & A & B & A $-$ B & Interval & $p$ \\
     \midrule
-    Walls (offset) & S+C 64 GRU & S+C 8 GRU & 0 & Best & Success & 0.680 & 0.613 & $+0.066$ & $[-0.008, +0.141]$ & $= 0.1010$ \\
+    Walls (offset) & S+C 8 GRU & S+C 64 GRU & 0 & Best & Success & 0.613 & 0.680 & $-0.066$ & $[-0.141, +0.008]$ & $= 0.1010$ \\
     \midrule
     3D clutter & S+C 8 GRU & S+C 64 GRU & 0 & Best & Success & 0.660 & 0.566 & {\boldmath $+0.094$} & $[+0.016, +0.172]$ & {\boldmath $= 0.0236$} \\
      & S+C 8 GRU & S+C 64 GRU & 0 & Final & Success & 0.676 & 0.613 & $+0.062$ & $[-0.016, +0.141]$ & $= 0.1282$ \\

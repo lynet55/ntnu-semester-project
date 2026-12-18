@@ -1,0 +1,61 @@
+% !TEX root = ../main.tex
+% Planar FLS beam geometry in {b} matching Background.tex Sec. 2.5 and the batch 2 sonar
+% (uuv-rl-env src/bluerov_manual/navigation/sonar.py, task.sonar.model=fls, num_rays 64,
+% fls_fov_deg 130): endpoint-exclusive grid alpha_j = (j - N_r/2) * Delta_alpha, j = 0..63,
+% Delta_alpha = 130/64 = 2.03 deg, so alpha_0 = -65 deg, alpha_32 = 0 deg, alpha_63 = +62.97 deg.
+% Styled in bb_theme palette. Original (16 beams over 180 deg) replaced 2026-12-15.
+\definecolor{vaeInk}{HTML}{0F1B2D}
+\definecolor{vaeSignal}{HTML}{1D5FD1}
+\definecolor{vaeMuted}{HTML}{56677F}
+\definecolor{vaeFill}{HTML}{EEF3FB}
+\begin{tikzpicture}[
+    font=\footnotesize, line cap=round, line join=round,
+    axis/.style={draw=vaeInk, line width=0.7pt, -{Stealth[length=4.5pt, width=3.5pt]}},
+    ray/.style={draw=vaeMuted, line width=0.3pt},
+    rayhl/.style={draw=vaeSignal, line width=1.15pt},
+    arcstyle/.style={draw=vaeInk, line width=0.55pt, {Stealth[length=4pt, width=3pt]}-{Stealth[length=4pt, width=3pt]}},
+    archl/.style={draw=vaeSignal, line width=0.8pt, -{Stealth[length=4pt, width=3pt]}},
+  ]
+  \def\R{3.6}
+  \def\Ra{4.05}
+  \def\dA{2.03125}   % Delta_alpha = 130 / 64 deg
+
+  % Shaded horizontal aperture alpha = 130 deg, centred on +x^b (TikZ angle 90 - bearing)
+  \fill[vaeFill!70] (0,0) -- (155:\R) arc[start angle=155, end angle=25, radius=\R] -- cycle;
+
+  % Outer aperture arc alpha = 130 deg
+  \draw[arcstyle] (155:\Ra) arc[start angle=155, end angle=25, radius=\Ra];
+  \node[vaeInk, anchor=south east] at (128:\Ra+0.08) {$\alpha = 130^\circ$};
+
+  % Body-frame axes: +x^b forward (up), +y^b starboard (right)
+  \draw[axis] (0,0) -- (0, \Ra+0.65) node[right, xshift=1pt] {$x^b$};
+  \draw[axis] (0,0) -- (\Ra+0.75, 0) node[below, yshift=-2pt] {$y^b$};
+
+  % 64 endpoint-exclusive beams: alpha_j = (j - 32) * Delta_alpha, TikZ angle = 90 - alpha_j
+  \foreach \j in {0,...,63} {
+    \pgfmathsetmacro{\ang}{90 - (\j - 32)*\dA}
+    \draw[ray] (0,0) -- (\ang:\R);
+  }
+
+  % Highlighted beam j = 44 (alpha_44 = +24.4 deg)
+  \pgfmathsetmacro{\anghl}{90 - (44 - 32)*\dA}
+  \draw[rayhl] (0,0) -- (\anghl:\R);
+  \fill[vaeSignal] (\anghl:\R) circle (1.8pt);
+  \node[vaeSignal, fill=vaeFill!70, inner sep=1.2pt, anchor=west] at (\anghl-5:0.80*\R) {$\mathbf{d}^b_j$};
+
+  % Bearing angle arc alpha_j from +x^b (90 deg) to the highlighted beam
+  \draw[archl] (90:1.55) arc[start angle=90, end angle=\anghl, radius=1.55];
+  \node[vaeSignal, fill=vaeFill!70, inner sep=1pt, anchor=south] at (78:1.72) {$\alpha_j$};
+
+  % End beams j = 0 and j = 63
+  \pgfmathsetmacro{\angfirst}{90 - (0 - 32)*\dA}
+  \pgfmathsetmacro{\anglast}{90 - (63 - 32)*\dA}
+  \draw[vaeInk, line width=0.6pt] (0,0) -- (\angfirst:\R);
+  \draw[vaeInk, line width=0.6pt] (0,0) -- (\anglast:\R);
+  \node[vaeInk, anchor=north east] at (\angfirst:\R) {$\alpha_0 = -65^\circ$};
+  \node[vaeInk, anchor=north west] at (\anglast:\R) {$\alpha_{63} = +62.97^\circ$};
+
+  % Origin marker o^b
+  \fill[vaeInk] (-0.09,-0.09) rectangle (0.09,0.09);
+  \node[vaeInk, anchor=north east] at (-0.08,-0.08) {$o^b$};
+\end{tikzpicture}

@@ -33,7 +33,7 @@
   % Trapezoid encoder (wider on input side, narrower on latent side)
   \draw[draw=vaeInk, line width=0.7pt, fill=white, dash pattern=on 2.5pt off 1.8pt]
        (2.15,2.05) -- (4.05,1.80) -- (4.05,1.20) -- (2.15,0.95) -- cycle;
-  \node[align=center, font=\scriptsize, text=vaeInk] at (3.1,1.5) {DCE encoder\\(frozen)};
+  \node[align=center, font=\scriptsize, text=vaeInk] at (3.1,1.5) {DCE\\(frozen)};
   \coordinate (dceW) at (2.15,1.5);
   \coordinate (dceE) at (4.05,1.5);
 
@@ -53,8 +53,7 @@
 
   % ---------- vehicle loop ----------
   \node[blk]  (scl)  at (8.2,-3.75) {Scaling $\mathbf{S}$};
-  \node[blk]  (ctrl) at (5.3,-3.75) {Velocity\\controller};
-  \node[sens, inner sep=3pt] (veh)  at (1.95,-3.75) {%
+  \node[sens, inner sep=3pt] (veh)  at (3.1,-3.75) {%
     \begin{tabular}{@{}c@{}}
       MarineGym\\[2pt]
       \includegraphics[width=2.3cm]{figures/drl_renders/hero_pillars_2d_close.png}
@@ -73,8 +72,7 @@
 
   % ---------- wires: action to vehicle and back ----------
   \draw[wire] (pol.south) -- node[lbl, right] {$\mathbf{a}_t$} (scl.north);
-  \draw[wire] (scl.west) -- node[lbl, above] {$\boldsymbol{\nu}^{*}_t$} (ctrl.east);
-  \draw[wire] (ctrl.west) -- node[lbl, above] {$\boldsymbol{\tau}$} (veh.east);
+  \draw[wire] (scl.west) -- node[lbl, above] {$\boldsymbol{\nu}^{*}_t$} (veh.east);
   \draw[wire] (veh.west) -- (-1.65,-3.75) -- (-1.65,1.5) node[lbl, left, pos=0.35] {$o_{t+1}$} -- (cam.west);
   \draw[wire] (-1.65,0.05) -- (fls.west);
   \draw[wire] (-1.65,-1.65) -- (ins.west);
